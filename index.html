@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>集市利润台 · 售价 / 成本</title>
+<meta name="description" content="按配方与集市涨价规则实时计算商品利润比的数据驱动看板">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/pending.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23b4552b'/%3E%3Cpath d='M14 24h36l-4 26H18z' fill='%23fbf3e2'/%3E%3Cpath d='M22 24c0-8 20-8 20 0' fill='none' stroke='%23fbf3e2' stroke-width='4'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand">
+    <div class="crest">集</div>
+    <div>
+      <h1 id="pageTitle">集市利润台</h1>
+      <p id="pageSubtitle">售价 / 成本 实时比值</p>
+    </div>
+  </div>
+  <div class="header-meta">
+    <span class="stamp"><i class="live-dot"></i>数据版本 <b id="buildTime">—</b></span>
+    <button class="btn ghost" id="btnGuide" type="button">口径说明</button>
+    <button class="btn primary" id="btnReset" type="button">恢复今日行情</button>
+  </div>
+</header>
+
+<div class="shell">
+
+  <!-- ---------------- 左侧：计算口径 ---------------- -->
+  <aside class="side">
+    <section class="panel side-section">
+      <h2>计算口径</h2>
+      <div class="rate-row">
+        <span>集市涨价倍率</span>
+        <b class="rate-val num" id="rateVal">+35%</b>
+      </div>
+      <input type="range" id="rate" min="0" max="100" step="1" value="35" aria-label="涨价倍率">
+
+      <div class="seg" id="sellModeSeg" role="group" aria-label="售价加成范围">
+        <button type="button" data-mode="all" class="on">全部商品 +35%</button>
+        <button type="button" data-mode="chain">仅涨价链 +35%</button>
+      </div>
+      <p class="hint" id="sellModeHint">按你的口径：所有成品都按涨价价卖出，不和行情挂钩。</p>
+
+      <label class="switch">
+        <input type="checkbox" id="costUplift" checked>
+        <span class="track"></span>
+        <span>成本按涨后材料价<em>材料自己涨价时，计入用料成本</em></span>
+      </label>
+      <label class="switch">
+        <input type="checkbox" id="lowestTier" checked>
+        <span class="track"></span>
+        <span>食材按最低星级计价<em>普通 &lt; 优质 &lt; 卓越，取有价的最低档</em></span>
+      </label>
+    </section>
+
+    <section class="panel side-section">
+      <h2>涨价材料</h2>
+      <p class="hint">点选今天/明天涨价的材料：它自身价格 ×倍率，配方里用到它的下游商品同步进入涨价窗口。</p>
+      <div class="chips" id="chips"></div>
+      <div class="chip-actions" id="chipActions"></div>
+    </section>
+
+    <section class="panel side-section">
+      <h2>数据状态</h2>
+      <ul class="status-list" id="statusList"></ul>
+      <details class="warnbox" id="warnBox">
+        <summary>构建提醒 <b id="warnCount">0</b> 条</summary>
+        <ul id="warnList"></ul>
+      </details>
+    </section>
+  </aside>
+
+  <!-- ---------------- 右侧：榜单 ---------------- -->
+  <section class="content">
+    <div class="kpi-grid">
+      <div class="kpi accent">
+        <div class="k-label">榜首利润比</div>
+        <div class="k-value" id="kpiBest">—</div>
+        <div class="k-sub" id="kpiBestName">暂无可算商品</div>
+      </div>
+      <div class="kpi teal">
+        <div class="k-label">平均利润比</div>
+        <div class="k-value" id="kpiAvg">—</div>
+        <div class="k-sub" id="kpiAvgSub">按可完整核算的商品</div>
+      </div>
+      <div class="kpi gold">
+        <div class="k-label">在涨价链上</div>
+        <div class="k-value" id="kpiRisen">0</div>
+        <div class="k-sub">受所选材料影响的商品数</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">可核算 / 总商品</div>
+        <div class="k-value" id="kpiCover">—</div>
+        <div class="k-sub" id="kpiCoverSub">缺配方或材料价的不参与排名</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search">
+        <input type="search" id="search" placeholder="搜商品 / 材料 / 别名…" autocomplete="off">
+      </div>
+      <div class="tabs" id="tabs">
+        <button type="button" data-cat="all" class="on">全部</button>
+        <button type="button" data-cat="成品">成品</button>
+        <button type="button" data-cat="半成品">半成品</button>
+        <button type="button" data-cat="risen">涨价链</button>
+      </div>
+      <select class="sort" id="sort" aria-label="排序">
+        <option value="ratio">按利润比 ↓</option>
+        <option value="profit">按毛利 ↓</option>
+        <option value="sell">按售价 ↓</option>
+        <option value="cost">按成本 ↑</option>
+        <option value="name">按名称</option>
+      </select>
+    </div>
+
+    <div class="table-card">
+      <div class="table-scroll">
+        <table class="items">
+          <thead>
+            <tr>
+              <th>商品</th>
+              <th class="hide-sm">类别</th>
+              <th class="sortable r" data-sort="sell">售价 <span class="arrow">▼</span></th>
+              <th class="sortable r" data-sort="cost">成本 <span class="arrow">▲</span></th>
+              <th class="sortable" data-sort="ratio">利润比 <span class="arrow">▼</span></th>
+              <th class="sortable r hide-sm" data-sort="profit">毛利 <span class="arrow">▼</span></th>
+              <th>所需原料</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="empty" hidden>
+        <b>没有符合条件的商品</b>
+        换个筛选条件，或者先在 data/recipes.csv 里补配方。
+      </div>
+    </div>
+
+    <section class="panel pending">
+      <div class="pending-head">
+        <h2>待补数据</h2>
+        <span class="pending-note" id="pendingNote"></span>
+      </div>
+      <div class="pending-cols">
+        <div>
+          <h4>缺配方 <b id="cntNoRecipe">0</b></h4>
+          <div class="pill-list" id="pendingRecipe"></div>
+        </div>
+        <div>
+          <h4>缺价格 <b id="cntNoPrice">0</b></h4>
+          <div class="pill-list" id="pendingPrice"></div>
+        </div>
+      </div>
+    </section>
+  </section>
+</div>
+
+<footer class="foot">
+  数据文件：<code>data/items.csv</code> · <code>data/recipes.csv</code> → <code>python build.py</code> → <code>shop.db</code> / <code>data/shop-data.js</code>
+</footer>
+
+<!-- ---------------- 详情抽屉 ---------------- -->
+<div class="drawer-backdrop" id="backdrop"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <div class="avatar" id="dAvatar">?</div>
+    <div style="min-width:0">
+      <h3 id="dName">—</h3>
+      <div class="meta" id="dMeta"></div>
+    </div>
+    <button class="drawer-close" id="dClose" type="button" aria-label="关闭">×</button>
+  </div>
+  <div class="drawer-body" id="dBody"></div>
+</aside>
+
+<!-- ---------------- 口径说明 ---------------- -->
+<div class="modal-backdrop" id="guideModal">
+  <div class="modal">
+    <h3>计算口径</h3>
+    <p>页面所有数字都由 <code>data/items.csv</code> + <code>data/recipes.csv</code> 驱动，改完 CSV 跑一次 <code>python build.py</code>，刷新即可。</p>
+    <ul>
+      <li><b>基础价</b>：截图里带 35% 徽标的标价属于「涨后价」，原价 = 标价 ÷ (1 + 倍率)；不带徽标的直接当原价。明日补到原价后，把 <code>price_basis</code> 改成 <code>原价</code> 即可。</li>
+      <li><b>成本</b>：成品成本 = Σ(原料数量 × 原料单价)；半成品若有配方，按配方递归算，没有配方则用它的市场价。</li>
+      <li><b>售价加成</b>：「全部商品 +35%」= 所有成品都按涨价价出手；「仅涨价链 +35%」= 只有配方里（直接或间接）用到所选涨价材料的商品才加成。</li>
+      <li><b>食材星级</b>：同一食材的普通 / 优质 / 卓越视为可互换，默认取有价的最低星。产物售价仍按各自档位记录。</li>
+      <li><b>利润比</b> = 售价 ÷ 成本；毛利 = 售价 − 成本；毛利率 = 毛利 ÷ 售价。成本算不全的商品不参与排名（显示为 —）。</li>
+    </ul>
+    <p style="color:var(--ink-3);font-size:12px">提示：页面上的选择会记在浏览器本地，下次打开还在。</p>
+    <div class="close-row"><button class="btn primary" id="guideClose" type="button">知道了</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="data/shop-data.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

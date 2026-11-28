@@ -1,0 +1,604 @@
+/* ============================================================
+   app.js —— 集市利润台交互层
+   数据来自 data/shop-data.js（由 build.py 生成）
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var DATA = window.SHOP_DATA;
+  var Engine = window.ShopEngine;
+  if (!DATA || !Engine) {
+    document.body.innerHTML =
+      '<div style="padding:48px;font-family:sans-serif;line-height:1.8">' +
+      '<h2>数据还没生成</h2><p>先在项目目录执行 <code>python build.py</code>，再刷新本页。</p></div>';
+    return;
+  }
+
+  var STORE = 'ap-shop-state-v1';
+  var model = null;         // 由 start() 建立
+  var cfg = {};
+  var state = null;
+  var last = null;          // 最近一次计算结果
+  var activeName = null;    // 当前抽屉里的物品
+  var navStack = [];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+  var money = function (v, d) {
+    if (v == null) return '—';
+    return Engine.fmt(v, d == null ? 1 : d);
+  };
+  var ratioText = function (v) { return v == null ? '—' : Engine.fmt(v, 2) + '×'; };
+  var pct = function (v) { return v == null ? '—' : Engine.fmt(v * 100, 0) + '%'; };
+  var tierStars = function (t) { return t ? '★'.repeat(Math.min(t, 5)) : ''; };
+
+  function loadState() {
+    var base = {
+      rate: typeof cfg.riseRate === 'number' ? cfg.riseRate : 0.35,
+      sellMode: 'all',
+      costUplift: true,
+      lowestTier: true,
+      risenGroups: (cfg.defaultRisenGroups || []).slice(),
+      cat: 'all',
+      sort: 'ratio',
+      dir: 'desc',
+      search: ''
+    };
+    try {
+      var saved = JSON.parse(localStorage.getItem(STORE) || 'null');
+      if (saved && typeof saved === 'object') {
+        Object.keys(base).forEach(function (k) {
+          if (saved[k] !== undefined && saved[k] !== null) base[k] = saved[k];
+        });
+      }
+    } catch (e) { /* 忽略损坏的本地状态 */ }
+    return base;
+  }
+  function saveState() {
+    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* 隐私模式忽略 */ }
+  }
+
+  /* ---------------- 启动 ---------------- */
+  function start(data) {
+    DATA = data;
+    model = Engine.createModel(DATA);
+    cfg = DATA.config || {};
+    state = loadState();
+
+    $('pageTitle').textContent = cfg.title || '集市利润台';
+    $('pageSubtitle').textContent = cfg.subtitle || '售价 / 成本 实时比值';
+    $('buildTime').textContent = (DATA.meta && DATA.meta.builtAt) || '—';
+
+    bindRate();
+    bindSeg();
+    bindSwitches();
+    bindToolbar();
+    bindDrawer();
+    bindGuide();
+    buildChips();
+    renderStatus();
+    renderPending();
+
+    $('btnReset').addEventListener('click', function () {
+      var d = model.defaultState();
+      state.rate = d.rate;
+      state.sellMode = 'all';
+      state.costUplift = true;
+      state.lowestTier = true;
+      state.risenGroups = d.risenGroups;
+      syncControls();
+      saveState();
+      render();
+      toast('已恢复默认口径与今日行情');
+    });
+
+    syncControls();
+    render();
+  }
+
+  function bindRate() {
+    var el = $('rate');
+    el.addEventListener('input', function () {
+      state.rate = Number(el.value) / 100;
+      $('rateVal').textContent = '+' + el.value + '%';
+      el.style.setProperty('--pct', el.value + '%');
+      saveState();
+      render();
+    });
+  }
+
+  function bindSeg() {
+    var seg = $('sellModeSeg');
+    seg.addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-mode]');
+      if (!btn) return;
+      state.sellMode = btn.dataset.mode;
+      syncSeg();
+      saveState();
+      render();
+    });
+  }
+  function syncSeg() {
+    Array.prototype.forEach.call($('sellModeSeg').querySelectorAll('button'), function (b) {
+      b.classList.toggle('on', b.dataset.mode === state.sellMode);
+    });
+    $('sellModeHint').textContent = state.sellMode === 'all'
+      ? '按你的口径：所有成品都按涨价价卖出，不和行情挂钩；材料涨价只影响成本。'
+      : '只有配方里直接用/间接用到所选涨价材料的商品才享受 +倍率售价。';
+  }
+
+  function bindSwitches() {
+    $('costUplift').addEventListener('change', function (e) {
+      state.costUplift = e.target.checked; saveState(); render();
+    });
+    $('lowestTier').addEventListener('change', function (e) {
+      state.lowestTier = e.target.checked; saveState(); render();
+    });
+  }
+
+  function bindToolbar() {
+    $('search').addEventListener('input', function (e) {
+      state.search = e.target.value; saveState(); render();
+    });
+    $('tabs').addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-cat]');
+      if (!btn) return;
+      state.cat = btn.dataset.cat;
+      syncTabs(); saveState(); render();
+    });
+    $('sort').addEventListener('change', function (e) {
+      state.sort = e.target.value;
+      state.dir = (e.target.value === 'cost') ? 'asc' : (e.target.value === 'name' ? 'asc' : 'desc');
+      saveState(); render();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('th.sortable'), function (th) {
+      th.addEventListener('click', function () {
+        var key = th.dataset.sort;
+        if (state.sort === key) state.dir = state.dir === 'desc' ? 'asc' : 'desc';
+        else { state.sort = key; state.dir = key === 'cost' ? 'asc' : 'desc'; }
+        $('sort').value = ['ratio', 'profit', 'sell', 'cost'].indexOf(key) >= 0 ? key : 'ratio';
+        saveState(); render();
+      });
+    });
+  }
+  function syncTabs() {
+    Array.prototype.forEach.call($('tabs').querySelectorAll('button'), function (b) {
+      b.classList.toggle('on', b.dataset.cat === state.cat);
+    });
+  }
+
+  /* ---------------- 侧栏 ---------------- */
+  function buildChips() {
+    var box = $('chips');
+    var groups = Array.from(model.groups.keys()).map(function (g) {
+      var items = model.groups.get(g);
+      var affected = 0;
+      try {
+        var r = model.compute({ rate: 0, sellMode: 'chain', risenGroups: [g], costUplift: false, lowestTier: state.lowestTier });
+        affected = r.rows.filter(function (row) { return !!row.risen; }).length;
+      } catch (e) { affected = 0; }
+      return { name: g, size: items.length, affected: affected };
+    }).sort(function (a, b) { return b.affected - a.affected || a.name.localeCompare(b.name, 'zh'); });
+
+    box.innerHTML = groups.map(function (g) {
+      return '<button type="button" class="chip" data-group="' + esc(g.name) + '" title="' +
+        esc(g.name + ' 类材料 ' + g.size + ' 种，影响 ' + g.affected + ' 个可核算商品') + '">' +
+        '<span class="up">↑</span>' + esc(g.name) +
+        '<span class="cnt">' + (g.affected || '·') + '</span></button>';
+    }).join('');
+
+    box.addEventListener('click', function (e) {
+      var btn = e.target.closest('.chip');
+      if (!btn) return;
+      toggleGroup(btn.dataset.group);
+    });
+    renderPresets();
+    syncChips();
+  }
+
+  function renderPresets() {
+    var presets = (cfg.presets && cfg.presets.length)
+      ? cfg.presets
+      : [{ name: '今日行情', groups: cfg.defaultRisenGroups || [] }];
+    var html = '<button type="button" data-preset="__clear">清空</button>';
+    presets.forEach(function (p, i) {
+      html += '<button type="button" data-preset="' + i + '" title="' +
+        esc((p.groups || []).join('、')) + '">' + esc(p.name) + '</button>';
+    });
+    var box = $('chipActions');
+    box.innerHTML = html;
+    box.addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-preset]');
+      if (!btn) return;
+      if (btn.dataset.preset === '__clear') {
+        state.risenGroups = [];
+      } else {
+        var p = presets[Number(btn.dataset.preset)];
+        state.risenGroups = (p && p.groups ? p.groups : []).slice();
+      }
+      saveState(); syncChips(); render();
+      toast('已套用「' + (btn.textContent || '') + '」');
+    });
+  }
+
+  function toggleGroup(g) {
+    var i = state.risenGroups.indexOf(g);
+    if (i >= 0) state.risenGroups.splice(i, 1);
+    else state.risenGroups.push(g);
+    syncChips(); saveState(); render();
+  }
+  function syncChips() {
+    Array.prototype.forEach.call($('chips').querySelectorAll('.chip'), function (c) {
+      c.classList.toggle('on', state.risenGroups.indexOf(c.dataset.group) >= 0);
+    });
+  }
+
+  function renderStatus() {
+    var items = model.items;
+    var withPrice = items.filter(function (i) { return i.price != null; }).length;
+    var noPrice = items.length - withPrice;
+    var crafted = items.filter(function (i) { return model.hasRecipe(i.name); }).length;
+    var needRecipe = items.filter(function (i) {
+      return (i.category === '成品' || i.category === '半成品') && !model.hasRecipe(i.name);
+    }).length;
+    var low = items.filter(function (i) { return i.confidence === '低'; }).length;
+
+    $('statusList').innerHTML =
+      '<li><span>物品总数</span><b>' + items.length + '</b></li>' +
+      '<li><span>配方条目</span><b>' + (DATA.recipes || []).length + '</b></li>' +
+      '<li><span>可算成本</span><b>' + crafted + '</b></li>' +
+      '<li class="' + (noPrice ? 'warn' : '') + '"><span>缺价格</span><b>' + noPrice + '</b></li>' +
+      '<li class="' + (needRecipe ? 'warn' : '') + '"><span>缺配方</span><b>' + needRecipe + '</b></li>' +
+      '<li><span>低置信条目</span><b>' + low + '</b></li>';
+
+    var warns = (DATA.meta && DATA.meta.warnings) || [];
+    $('warnCount').textContent = warns.length;
+    $('warnList').innerHTML = warns.slice(0, 60).map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('');
+    $('warnBox').hidden = warns.length === 0;
+  }
+
+  function renderPending() {
+    var noRecipe = model.items.filter(function (i) {
+      return (i.category === '成品' || i.category === '半成品') && !model.hasRecipe(i.name);
+    });
+    var noPrice = model.items.filter(function (i) { return i.price == null; });
+
+    $('cntNoRecipe').textContent = noRecipe.length;
+    $('cntNoPrice').textContent = noPrice.length;
+    $('pendingNote').textContent = '补完 data/recipes.csv 与 data/items.csv 后重跑 python build.py';
+
+    $('pendingRecipe').innerHTML = noRecipe.map(function (i) {
+      return '<button type="button" class="pill" data-open="' + esc(i.name) + '">' + esc(i.name) +
+        (i.price != null ? '<small>' + Engine.fmt(i.price, 0) + '</small>' : '') + '</button>';
+    }).join('') || '<span class="pending-note">都齐了</span>';
+
+    $('pendingPrice').innerHTML = noPrice.map(function (i) {
+      return '<button type="button" class="pill warn" data-open="' + esc(i.name) + '">' + esc(i.name) + '</button>';
+    }).join('') || '<span class="pending-note">都齐了</span>';
+  }
+
+  /* ---------------- 主渲染 ---------------- */
+  function syncControls() {
+    var rateVal = Math.round(state.rate * 100);
+    $('rate').value = rateVal;
+    $('rateVal').textContent = '+' + rateVal + '%';
+    $('rate').style.setProperty('--pct', rateVal + '%');
+    $('costUplift').checked = !!state.costUplift;
+    $('lowestTier').checked = !!state.lowestTier;
+    $('search').value = state.search;
+    $('sort').value = state.sort;
+    syncSeg();
+    syncTabs();
+    syncChips();
+    syncSortHeaders();
+  }
+
+  function syncSortHeaders() {
+    Array.prototype.forEach.call(document.querySelectorAll('th.sortable'), function (th) {
+      var on = th.dataset.sort === state.sort;
+      th.classList.toggle('sorted', on);
+      var arrow = th.querySelector('.arrow');
+      if (arrow) arrow.textContent = on ? (state.dir === 'asc' ? '▲' : '▼') : '·';
+    });
+  }
+
+  function render() {
+    syncControls();
+    last = model.compute(state);
+    renderKpis(last);
+    renderTable(last);
+  }
+
+  function renderKpis(res) {
+    var s = res.summary;
+    $('kpiBest').textContent = s.best ? ratioText(s.best.ratio) : '—';
+    $('kpiBestName').textContent = s.best ? s.best.name : '暂无可算商品';
+    $('kpiAvg').textContent = s.avgRatio == null ? '—' : Engine.fmt(s.avgRatio, 2) + '×';
+    $('kpiRisen').textContent = res.rows.filter(function (r) { return !!r.risen; }).length;
+    $('kpiCover').textContent = s.rated + ' / ' + res.rows.length;
+  }
+
+  function filtered(res) {
+    var q = (state.search || '').trim().toLowerCase();
+    var rows = res.rows.filter(function (r) {
+      if (state.cat === '成品' || state.cat === '半成品') {
+        if (r.category !== state.cat) return false;
+      } else if (state.cat === 'risen') {
+        if (!r.risen) return false;
+      }
+      if (!q) return true;
+      var hay = [r.name, r.group, r.note, model.byName.get(r.name) && model.byName.get(r.name).alias.join(' ')]
+        .concat((r.direct || []).map(function (d) { return d.name; })).join(' ').toLowerCase();
+      return hay.indexOf(q) >= 0;
+    });
+
+    var dir = state.dir === 'asc' ? 1 : -1;
+    var key = state.sort;
+    rows.sort(function (a, b) {
+      if (key === 'name') return a.name.localeCompare(b.name, 'zh') * (state.dir === 'asc' ? 1 : -1);
+      var va = a[key], vb = b[key];
+      if (va == null && vb == null) return a.name.localeCompare(b.name, 'zh');
+      if (va == null) return 1;
+      if (vb == null) return -1;
+      return (va - vb) * dir;
+    });
+    return rows;
+  }
+
+  function ratioClass(v) {
+    if (v == null) return 'na';
+    if (v >= 3) return 'hot';
+    if (v >= 2) return 'good';
+    if (v >= 1.3) return 'mid';
+    return 'bad';
+  }
+  function ratioLabel(v) {
+    if (v == null) return '数据不全';
+    if (v >= 3) return '高利';
+    if (v >= 2) return '稳赚';
+    if (v >= 1.3) return '一般';
+    return '亏本';
+  }
+
+  function renderTable(res) {
+    var rows = filtered(res);
+    var maxRatio = rows.reduce(function (m, r) { return r.ratio != null ? Math.max(m, r.ratio) : m; }, 1);
+    var tbody = $('tbody');
+
+    if (!rows.length) {
+      tbody.innerHTML = '';
+      $('empty').hidden = false;
+      return;
+    }
+    $('empty').hidden = true;
+
+    tbody.innerHTML = rows.map(function (r) {
+      var cls = ratioClass(r.ratio);
+      var width = r.ratio == null ? 100 : Math.max(6, Math.min(100, (r.ratio / maxRatio) * 100));
+      var item = model.byName.get(r.name) || {};
+      var avatarCls = r.category === '原材料' ? 'mat' : (r.category === '半成品' ? 'mid' : '');
+      var risenTags = (r.direct || []).map(function (d) {
+        var up = d.risen && d.risen.length;
+        return '<button type="button" class="ing-pill' + (up ? ' up' : '') + '" data-open="' + esc(d.name) + '"' +
+          ' title="' + esc(d.name + ' ×' + Engine.fmt(d.qty, 0) + (d.unit == null ? '（缺价）' : '，单价 ' + money(d.unit, 2))) + '">' +
+          (up ? '↑' : '') + esc(d.name) + '<i>×' + Engine.fmt(d.qty, 0) + '</i></button>';
+      }).join('') || '<span class="tag muted">—</span>';
+      var costWarn = r.costComplete ? '' : ' title="部分材料缺价格，成本未算全"';
+      return '<tr data-name="' + esc(r.name) + '"' + (activeName === r.name ? ' class="active"' : '') + '>' +
+        '<td><div class="cell-item">' +
+        '<div class="avatar ' + avatarCls + '">' + esc((item.family || r.name).slice(0, 2)) + '</div>' +
+        '<div class="nm"><b>' + esc(r.name) + '</b>' +
+        '<small>' + (tierStars(r.tier) || '') + ' ' + esc(r.group || '') +
+        (r.confidence === '低' ? ' · <span style="color:var(--danger)">待确认</span>' : '') + '</small></div>' +
+        '</div></td>' +
+        '<td class="hide-sm"><span class="tag ' + (r.category === '半成品' ? 'teal' : '') + '">' + esc(r.category) + '</span></td>' +
+        '<td class="r money sell">' + money(r.sell) +
+        (r.boosted && r.sellMult > 1 ? '<span class="up-mark" title="已含集市加成">↑</span>' : '<span class="up-mark off" title="未加成">–</span>') + '</td>' +
+        '<td class="r money cost"' + costWarn + '>' + (r.costComplete && r.cost > 0 ? money(r.cost) : '—') +
+        (r.costComplete && r.cost > 0 ? '' : ' <span class="tag warn">缺</span>') + '</td>' +
+        '<td><div class="ratio-cell"><span class="ratio-bar"><i class="bar-' + cls + '" style="width:' + width + '%"></i></span>' +
+        '<span class="ratio-num r-' + cls + '">' + ratioText(r.ratio) + '</span></div></td>' +
+        '<td class="r money hide-sm">' + (r.profit == null ? '—' : money(r.profit)) + '</td>' +
+        '<td><div class="ing-list">' + risenTags + '</div></td>' +
+        '</tr>';
+    }).join('');
+
+    Array.prototype.forEach.call(tbody.querySelectorAll('tr'), function (tr) {
+      tr.addEventListener('click', function (ev) {
+        var pill = ev.target.closest('[data-open]');
+        if (pill && tr.contains(pill)) { openItem(pill.dataset.open, false); return; }
+        openItem(tr.dataset.name, true);
+      });
+    });
+  }
+
+  /* ---------------- 抽屉 ---------------- */
+  function bindDrawer() {
+    $('dClose').addEventListener('click', closeDrawer);
+    $('backdrop').addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { closeDrawer(); closeGuide(); }
+    });
+    $('dBody').addEventListener('click', function (e) {
+      var link = e.target.closest('[data-open]');
+      if (link) { openItem(link.dataset.open, false); }
+    });
+    var pendingBox = document.querySelector('.pending');
+    if (pendingBox) {
+      pendingBox.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-open]');
+        if (btn) openItem(btn.dataset.open, true);
+      });
+    }
+  }
+  function closeDrawer() {
+    $('drawer').classList.remove('open');
+    $('drawer').setAttribute('aria-hidden', 'true');
+    $('backdrop').classList.remove('open');
+    activeName = null;
+    navStack = [];
+    Array.prototype.forEach.call(document.querySelectorAll('tbody tr'), function (tr) { tr.classList.remove('active'); });
+  }
+
+  function openItem(name, push) {
+    var item = model.byName.get(name);
+    if (!item) return;
+    if (push) navStack = [];
+    activeName = name;
+    var res = last || model.compute(state);
+    var row = res.rows.find(function (r) { return r.name === name; }) || null;
+
+    Array.prototype.forEach.call(document.querySelectorAll('tbody tr'), function (tr) {
+      tr.classList.toggle('active', tr.dataset.name === name);
+    });
+
+    var avatar = $('dAvatar');
+    avatar.textContent = (item.family || name).slice(0, 2);
+    avatar.className = 'avatar ' + (item.category === '原材料' ? 'mat' : (item.category === '半成品' ? 'mid' : ''));
+    $('dName').textContent = name;
+    $('dMeta').innerHTML = [
+      '<span class="tag">' + esc(item.category) + '</span>',
+      item.group ? '<span class="tag ' + (state.risenGroups.indexOf(item.group) >= 0 ? 'risen' : 'muted') + '">' + esc(item.group) + '</span>' : '',
+      item.tier ? '<span class="tag muted">' + tierStars(item.tier) + '</span>' : '',
+      item.confidence === '低' ? '<span class="tag warn">待确认</span>' : '',
+      item.source ? '<span class="tag muted">' + esc(item.source) + '</span>' : ''
+    ].join('');
+
+    $('dBody').innerHTML = row ? productBody(row, item) : materialBody(item);
+    $('drawer').classList.add('open');
+    $('drawer').setAttribute('aria-hidden', 'false');
+    $('backdrop').classList.add('open');
+    $('dBody').scrollTop = 0;
+  }
+
+  function productBody(r, item) {
+    var cls = ratioClass(r.ratio);
+    var html = '';
+
+    html += '<div class="stat-grid">' +
+      '<div class="stat hero"><span>利润比（售价 ÷ 成本）</span><b class="r-' + cls + '">' + ratioText(r.ratio) +
+      ' <small>' + ratioLabel(r.ratio) + '</small></b></div>' +
+      '<div class="stat"><span>售价</span><b>' + money(r.sell) + '</b>' +
+      (r.boosted && r.sellMult > 1 ? '<span style="font-size:11px;color:var(--accent)">原价 ' + money(r.sellBase) + ' ×' + Engine.fmt(r.sellMult, 2) + '</span>' : '<span style="font-size:11px">未加成</span>') + '</div>' +
+      '<div class="stat"><span>成本</span><b>' + (r.costComplete ? money(r.cost) : '—') + '</b>' +
+      '<span style="font-size:11px">' + (r.costComplete ? '材料按当前口径计价' : '缺材料价') + '</span></div>' +
+      '<div class="stat"><span>毛利</span><b>' + (r.profit == null ? '—' : money(r.profit)) + '</b>' +
+      '<span style="font-size:11px">毛利率 ' + pct(r.margin) + '</span></div>' +
+      '</div>';
+
+    // 配方明细
+    if (r.direct && r.direct.length) {
+      var total = r.cost || 1;
+      html += '<div class="block-title">配方明细</div><table class="recipe-table"><thead><tr>' +
+        '<th>材料</th><th class="r">用量</th><th class="r">单价</th><th class="r">小计</th><th class="r">占比</th><th></th>' +
+        '</tr></thead><tbody>';
+      r.direct.forEach(function (d) {
+        var share = d.subtotal == null ? 0 : d.subtotal / total;
+        html += '<tr' + (d.unit == null ? ' class="miss"' : '') + '>' +
+          '<td><button class="ing-link" data-open="' + esc(d.name) + '">' + esc(d.name) + '</button>' +
+          (d.requested !== d.name ? ' <span class="tag muted">' + esc(d.requested) + '</span>' : '') + '</td>' +
+          '<td class="r num">×' + Engine.fmt(d.qty, 0) + '</td>' +
+          '<td class="r num">' + (d.unit == null ? '缺价' : money(d.unit, 2)) + '</td>' +
+          '<td class="r num">' + (d.subtotal == null ? '—' : money(d.subtotal)) + '</td>' +
+          '<td class="r"><div class="share"><i style="width:' + Math.round(share * 100) + '%"></i></div></td>' +
+          '<td>' + (d.risen && d.risen.length ? '<span class="tag risen">↑' + esc(d.risen[0]) + '</span>' : '') +
+          (d.hasRecipe ? '<span class="tag teal">半成品</span>' : '') + '</td>' +
+          '</tr>';
+      });
+      html += '</tbody></table>';
+    }
+
+    // 递归原材料
+    var flat = model.flatten(r.name, state);
+    if (flat.length) {
+      html += '<div class="block-title">摊到原材料</div><table class="recipe-table"><tbody>';
+      flat.forEach(function (f) {
+        html += '<tr><td><button class="ing-link" data-open="' + esc(f.name) + '">' + esc(f.name) + '</button>' +
+          (f.risen ? ' <span class="tag risen">↑涨</span>' : '') + '</td>' +
+          '<td class="r num">×' + Engine.fmt(f.qty, Engine.round(f.qty, 0) === f.qty ? 0 : 2) + '</td>' +
+          '<td class="r num">' + (f.subtotal == null ? '缺价' : money(f.subtotal)) + '</td></tr>';
+      });
+      html += '</tbody></table>';
+    }
+
+    if (!r.costComplete) {
+      html += '<div class="note-box warn"><b>成本算不全：</b>' +
+        esc((r.missing || []).join('、')) + ' 还没有价格，完成度不足，暂不参与利润比排名。补 data/items.csv 的价格即可。</div>';
+    }
+    if (item.note) html += '<div class="note-box">' + esc(item.note) + '</div>';
+    if (item.alias && item.alias.length) {
+      html += '<div class="note-box"><b>别名：</b>' + esc(item.alias.join('、')) + '</div>';
+    }
+    return html;
+  }
+
+  function materialBody(item) {
+    var price = item.price;
+    var base = last ? last.basePrice(item.name) : price;
+    var risen = (last && last.risenInfo(item.name)) || null;
+    var usedIn = Engine.consumersOf(model, item.name, false);
+    var html = '';
+
+    html += '<div class="stat-grid">' +
+      '<div class="stat"><span>市场标价</span><b>' + money(price) + '</b><span style="font-size:11px">' +
+      (item.basis === '涨后' ? '含 ' + Math.round(state.rate * 100) + '% 徽标' : (item.basis === '未知' ? '未读到' : '原价')) + '</span></div>' +
+      '<div class="stat"><span>折算原价</span><b>' + money(base, 1) + '</b><span style="font-size:11px">按当前倍率反算</span></div>' +
+      '</div>';
+
+    if (risen) {
+      html += '<div class="note-box">当前处于 <b>' + esc(risen.join('、')) + '</b> 涨价链上：材料自身与下游商品都会 ×' +
+        Engine.fmt(1 + state.rate, 2) + '。</div>';
+    }
+    if (usedIn.length) {
+      html += '<div class="block-title">被谁用到（' + usedIn.length + '）</div><table class="recipe-table"><tbody>';
+      usedIn.forEach(function (u) {
+        var it = model.byName.get(u.product) || {};
+        var q = (model.recipeOf.get(u.product) || []).filter(function (x) { return x.ingredient === item.name; })[0];
+        html += '<tr><td><button class="ing-link" data-open="' + esc(u.product) + '">' + esc(u.product) + '</button>' +
+          (u.direct ? '' : ' <span class="tag muted">间接</span>') + '</td>' +
+          '<td class="r num">' + (q ? '×' + Engine.fmt(q.qty, 0) : '') + '</td>' +
+          '<td class="r"><span class="tag">' + esc(it.category || '') + '</span></td></tr>';
+      });
+      html += '</tbody></table>';
+    } else {
+      html += '<div class="note-box">暂无产物用到它（或者还没录配方）。</div>';
+    }
+    if (item.note) html += '<div class="note-box">' + esc(item.note) + '</div>';
+    return html;
+  }
+
+  /* ---------------- 说明弹窗 / toast ---------------- */
+  function bindGuide() {
+    $('btnGuide').addEventListener('click', function () { $('guideModal').classList.add('open'); });
+    $('guideClose').addEventListener('click', closeGuide);
+    $('guideModal').addEventListener('click', function (e) {
+      if (e.target === $('guideModal')) closeGuide();
+    });
+  }
+  function closeGuide() { $('guideModal').classList.remove('open'); }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 1900);
+  }
+
+  // 用 http 打开时优先读 shop.db 的实时数据（serve.py 提供）；双击打开则用内嵌快照
+  function boot() {
+    var overHttp = location.protocol === 'http:' || location.protocol === 'https:';
+    if (!overHttp) { start(DATA); return; }
+    fetch('api/data', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { start(d && d.items && d.items.length ? d : DATA); })
+      .catch(function () { start(DATA); });
+  }
+
+  boot();
+})();
