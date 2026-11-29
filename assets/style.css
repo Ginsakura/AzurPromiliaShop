@@ -271,6 +271,7 @@ table.items tbody tr.dim { opacity: .45; }
 
 .cell-item { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .avatar {
+  position: relative; overflow: hidden;
   width: 34px; height: 34px; border-radius: 9px; flex: none;
   display: grid; place-items: center; font-family: var(--font-serif); font-size: 13px; font-weight: 700;
   background: linear-gradient(160deg, #fbf3e2, #ecdcbd); color: #8a6a37;
@@ -278,6 +279,12 @@ table.items tbody tr.dim { opacity: .45; }
 }
 .avatar.mat { background: linear-gradient(160deg, #eef1ea, #d6e2dc); color: #4a6b60; }
 .avatar.mid { background: linear-gradient(160deg, #f6efe4, #e6d5bb); color: #8a6a37; }
+.avatar .fb { line-height: 1; }
+.avatar.pic { background: #f3ece0; border-color: rgba(140, 118, 86, .3); }
+.avatar-img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; display: block;
+}
 .cell-item .nm { min-width: 0; }
 .cell-item .nm b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
 .cell-item .nm small { color: var(--ink-3); font-size: 11px; }

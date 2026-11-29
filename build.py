@@ -24,6 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
+AVATAR_DIR = DATA / "avatars"
 
 VALID_CATEGORIES = {"原材料", "半成品", "成品"}
 VALID_BASIS = {"原价", "涨后", "未知"}
@@ -53,6 +54,31 @@ def to_number(value: str | None):
     except ValueError:
         return None
     return int(num) if num.is_integer() else round(num, 2)
+
+
+def load_avatars() -> dict[str, str]:
+    """物品贴图：data/avatars/<名字>.png（由 tools/make_avatars.py 生成）。"""
+    if not AVATAR_DIR.exists():
+        return {}
+    return {p.stem: f"data/avatars/{p.name}" for p in sorted(AVATAR_DIR.glob("*.png"))}
+
+
+def attach_avatars(items: list[dict], strip_tier) -> int:
+    """给每个物品挂上贴图路径：先同名，再同族（去星级前缀），最后别名。"""
+    avatars = load_avatars()
+    if not avatars:
+        return 0
+    by_family = {}
+    for name, url in avatars.items():
+        by_family.setdefault(strip_tier(name), url)
+    hit = 0
+    for it in items:
+        url = (avatars.get(it["name"])
+               or by_family.get(strip_tier(it["name"]))
+               or next((avatars[a] for a in it["alias"] if a in avatars), None))
+        it["icon"] = url
+        hit += int(url is not None)
+    return hit
 
 
 def load(config_path: Path):
@@ -150,6 +176,8 @@ def load(config_path: Path):
             "note": row.get("note", ""),
         })
 
+    attach_avatars(items, strip_tier)
+
     # 环检测
     graph: dict[str, list[str]] = {}
     for r in recipes:
@@ -218,7 +246,8 @@ def write_db(payload: dict, path: Path) -> None:
             confidence  TEXT,
             source      TEXT,
             alias       TEXT,
-            note        TEXT
+            note        TEXT,
+            icon        TEXT
         );
         CREATE TABLE recipes (
             product    TEXT NOT NULL,
@@ -233,10 +262,10 @@ def write_db(payload: dict, path: Path) -> None:
     )
     for it in payload["items"]:
         cur.execute(
-            "INSERT INTO items(name,category,tier,grp,price,price_basis,confidence,source,alias,note)"
-            " VALUES(?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO items(name,category,tier,grp,price,price_basis,confidence,source,alias,note,icon)"
+            " VALUES(?,?,?,?,?,?,?,?,?,?,?)",
             (it["name"], it["category"], it["tier"], it["group"], it["price"], it["basis"],
-             it["confidence"], it["source"], "、".join(it["alias"]), it["note"]),
+             it["confidence"], it["source"], "、".join(it["alias"]), it["note"], it.get("icon")),
         )
     for r in payload["recipes"]:
         cur.execute(
@@ -292,6 +321,10 @@ def main() -> int:
     no_recipe = [it["name"] for it in items
                  if it["category"] in {"半成品", "成品"} and it["name"] not in {r["product"] for r in recipes}]
     log(f"缺价格 {len(missing_price)} 条 | 缺配方 {len(no_recipe)} 条")
+    with_icon = sum(1 for it in items if it.get("icon"))
+    no_icon = [it["name"] for it in items if not it.get("icon")]
+    log(f"有贴图 {with_icon} 条 | 无贴图 {len(no_icon)} 条"
+        + (f"：{'、'.join(no_icon)}" if no_icon else ""))
     low = [it["name"] for it in items if it["confidence"] == "低"]
     log(f"低置信条目 {len(low)} 条：{'、'.join(low) if low else '无'}")
 

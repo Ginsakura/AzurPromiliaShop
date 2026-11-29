@@ -5,7 +5,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   return {
   "meta": {
-    "builtAt": "2026-11-29 15:11",
+    "builtAt": "2026-11-29 15:26",
     "source": "data/items.csv + data/recipes.csv",
     "itemCount": 148,
     "recipeCount": 148,
@@ -62,7 +62,8 @@
       "confidence": "高",
       "source": "bag_food_a",
       "alias": [],
-      "note": "无徽标，视为原价"
+      "note": "无徽标，视为原价",
+      "icon": "data/avatars/优质新月薯泥.png"
     },
     {
       "name": "普通新月薯泥",
@@ -74,7 +75,8 @@
       "confidence": "高",
       "source": "bag_food_a",
       "alias": [],
-      "note": "无徽标，视为原价"
+      "note": "无徽标，视为原价",
+      "icon": "data/avatars/普通新月薯泥.png"
     },
     {
       "name": "普通派派粉",
@@ -86,7 +88,8 @@
       "confidence": "高",
       "source": "bag_food_a",
       "alias": [],
-      "note": "背包标价含35%徽标，原价待补；73 为涨后价"
+      "note": "背包标价含35%徽标，原价待补；73 为涨后价",
+      "icon": "data/avatars/普通派派粉.png"
     },
     {
       "name": "普通红茄酱",
@@ -98,7 +101,8 @@
       "confidence": "高",
       "source": "bag_food_a",
       "alias": [],
-      "note": "无徽标，视为原价"
+      "note": "无徽标，视为原价",
+      "icon": "data/avatars/普通红茄酱.png"
     },
     {
       "name": "普通金麦面粉",
@@ -110,7 +114,8 @@
       "confidence": "中",
       "source": "bag_food_a",
       "alias": [],
-      "note": "卡片底部被裁，价格读到9"
+      "note": "卡片底部被裁，价格读到9",
+      "icon": "data/avatars/普通金麦面粉.png"
     },
     {
       "name": "优质丰盈玉米",
@@ -122,7 +127,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/优质丰盈玉米.png"
     },
     {
       "name": "优质新月薯",
@@ -134,7 +140,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/优质新月薯.png"
     },
     {
       "name": "优质水灵瓜",
@@ -146,7 +153,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/优质水灵瓜.png"
     },
     {
       "name": "优质派派",
@@ -158,7 +166,8 @@
       "confidence": "高",
       "source": "bag_food_a",
       "alias": [],
-      "note": "背包标价含35%徽标，原价待补"
+      "note": "背包标价含35%徽标，原价待补",
+      "icon": "data/avatars/优质派派.png"
     },
     {
       "name": "优质狼椒",
@@ -170,7 +179,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/优质狼椒.png"
     },
     {
       "name": "优质糖心包菜",
@@ -182,7 +192,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/优质糖心包菜.png"
     },
     {
       "name": "优质红茄",
@@ -194,7 +205,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/优质红茄.png"
     },
     {
       "name": "优质脆心红萝",
@@ -206,7 +218,8 @@
       "confidence": "高",
       "source": "bag_food_a",
       "alias": [],
-      "note": "背包标价含35%徽标，原价待补"
+      "note": "背包标价含35%徽标，原价待补",
+      "icon": "data/avatars/优质脆心红萝.png"
     },
     {
       "name": "优质金麦",
@@ -218,7 +231,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/优质金麦.png"
     },
     {
       "name": "元素凝质",
@@ -230,7 +244,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/元素凝质.png"
     },
     {
       "name": "兽灵之角",
@@ -242,7 +257,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/兽灵之角.png"
     },
     {
       "name": "凝形晶核",
@@ -254,7 +270,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/凝形晶核.png"
     },
     {
       "name": "加杜莲",
@@ -266,7 +283,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/加杜莲.png"
     },
     {
       "name": "卓越丰盈玉米",
@@ -278,7 +296,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/卓越丰盈玉米.png"
     },
     {
       "name": "卓越新月薯",
@@ -290,7 +309,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": "截图标价 17 含35%"
+      "note": "截图标价 17 含35%",
+      "icon": "data/avatars/卓越新月薯.png"
     },
     {
       "name": "卓越糖心包菜",
@@ -302,7 +322,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": "截图标价 17 含35%"
+      "note": "截图标价 17 含35%",
+      "icon": "data/avatars/卓越糖心包菜.png"
     },
     {
       "name": "卓越红茄",
@@ -314,7 +335,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/卓越红茄.png"
     },
     {
       "name": "卓越脆心红萝",
@@ -326,7 +348,8 @@
       "confidence": "高",
       "source": "bag_food_a",
       "alias": [],
-      "note": "背包标价含35%徽标，原价待补"
+      "note": "背包标价含35%徽标，原价待补",
+      "icon": "data/avatars/卓越脆心红萝.png"
     },
     {
       "name": "卓越金麦",
@@ -338,7 +361,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/卓越金麦.png"
     },
     {
       "name": "坚岩",
@@ -350,7 +374,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/坚岩.png"
     },
     {
       "name": "坚岩砖",
@@ -362,7 +387,8 @@
       "confidence": "高",
       "source": "bag_mat",
       "alias": [],
-      "note": "无徽标，视为原价"
+      "note": "无徽标，视为原价",
+      "icon": "data/avatars/坚岩砖.png"
     },
     {
       "name": "完整的兽皮",
@@ -374,7 +400,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": "截图标价 5 含35%"
+      "note": "截图标价 5 含35%",
+      "icon": "data/avatars/完整的兽皮.png"
     },
     {
       "name": "密文轮盘",
@@ -386,7 +413,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/密文轮盘.png"
     },
     {
       "name": "尘石",
@@ -398,7 +426,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/尘石.png"
     },
     {
       "name": "尘石砖",
@@ -410,7 +439,8 @@
       "confidence": "高",
       "source": "bag_mat",
       "alias": [],
-      "note": "无徽标，视为原价"
+      "note": "无徽标，视为原价",
+      "icon": "data/avatars/尘石砖.png"
     },
     {
       "name": "岚灵花",
@@ -422,7 +452,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/岚灵花.png"
     },
     {
       "name": "幽光鳞片",
@@ -434,7 +465,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/幽光鳞片.png"
     },
     {
       "name": "斑斓飞羽",
@@ -446,7 +478,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/斑斓飞羽.png"
     },
     {
       "name": "新鲜的兽肉",
@@ -458,7 +491,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/新鲜的兽肉.png"
     },
     {
       "name": "新鲜的禽肉",
@@ -470,7 +504,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/新鲜的禽肉.png"
     },
     {
       "name": "新鲜的蛋",
@@ -482,7 +517,8 @@
       "confidence": "高",
       "source": "tempdir",
       "alias": [],
-      "note": "用户提供原价"
+      "note": "用户提供原价",
+      "icon": "data/avatars/新鲜的蛋.png"
     },
     {
       "name": "星质原液",
@@ -494,7 +530,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/星质原液.png"
     },
     {
       "name": "普通丰盈玉米",
@@ -506,7 +543,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/普通丰盈玉米.png"
     },
     {
       "name": "普通新月薯",
@@ -518,7 +556,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": "截图标价 11 含35%"
+      "note": "截图标价 11 含35%",
+      "icon": "data/avatars/普通新月薯.png"
     },
     {
       "name": "普通水灵瓜",
@@ -530,7 +569,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/普通水灵瓜.png"
     },
     {
       "name": "普通派派",
@@ -542,7 +582,8 @@
       "confidence": "高",
       "source": "bag_food_a",
       "alias": [],
-      "note": "背包标价含35%徽标，原价待补"
+      "note": "背包标价含35%徽标，原价待补",
+      "icon": "data/avatars/普通派派.png"
     },
     {
       "name": "普通狼椒",
@@ -554,7 +595,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/普通狼椒.png"
     },
     {
       "name": "普通狼椒粉",
@@ -566,7 +608,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/普通狼椒粉.png"
     },
     {
       "name": "普通玉米粉",
@@ -578,7 +621,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/普通玉米粉.png"
     },
     {
       "name": "普通糖心包菜",
@@ -590,7 +634,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": "截图标价 11 含35%"
+      "note": "截图标价 11 含35%",
+      "icon": "data/avatars/普通糖心包菜.png"
     },
     {
       "name": "普通红茄",
@@ -602,7 +647,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/普通红茄.png"
     },
     {
       "name": "普通脆心红萝",
@@ -614,7 +660,8 @@
       "confidence": "高",
       "source": "bag_food_a",
       "alias": [],
-      "note": "背包标价含35%徽标，原价待补"
+      "note": "背包标价含35%徽标，原价待补",
+      "icon": "data/avatars/普通脆心红萝.png"
     },
     {
       "name": "普通金沙南瓜",
@@ -626,7 +673,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/普通金沙南瓜.png"
     },
     {
       "name": "普通金麦",
@@ -638,7 +686,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/普通金麦.png"
     },
     {
       "name": "月麻布",
@@ -650,7 +699,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/月麻布.png"
     },
     {
       "name": "木炭",
@@ -662,7 +712,8 @@
       "confidence": "高",
       "source": "bag_mat",
       "alias": [],
-      "note": "背包标价含35%徽标，原价待补"
+      "note": "背包标价含35%徽标，原价待补",
+      "icon": "data/avatars/木炭.png"
     },
     {
       "name": "本质之砂",
@@ -674,7 +725,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/本质之砂.png"
     },
     {
       "name": "森镜木鼓",
@@ -686,7 +738,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": "截图标价 270 含35%"
+      "note": "截图标价 270 含35%",
+      "icon": "data/avatars/森镜木鼓.png"
     },
     {
       "name": "焰光石原石",
@@ -698,7 +751,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/焰光石原石.png"
     },
     {
       "name": "白糖",
@@ -712,7 +766,8 @@
       "alias": [
         "糖"
       ],
-      "note": "；与模板 #02 对齐"
+      "note": "；与模板 #02 对齐",
+      "icon": "data/avatars/白糖.png"
     },
     {
       "name": "破损的兽皮",
@@ -724,7 +779,8 @@
       "confidence": "高",
       "source": "bag_mat",
       "alias": [],
-      "note": "无徽标，视为原价"
+      "note": "无徽标，视为原价",
+      "icon": "data/avatars/破损的兽皮.png"
     },
     {
       "name": "移形软壳",
@@ -736,7 +792,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": null
     },
     {
       "name": "空脉叶片",
@@ -748,7 +805,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/空脉叶片.png"
     },
     {
       "name": "粗糙皮革",
@@ -760,7 +818,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": "截图标价 7 含35%"
+      "note": "截图标价 7 含35%",
+      "icon": "data/avatars/粗糙皮革.png"
     },
     {
       "name": "精皮革",
@@ -772,7 +831,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": "截图标价 15 含35%"
+      "note": "截图标价 15 含35%",
+      "icon": "data/avatars/精皮革.png"
     },
     {
       "name": "纤维",
@@ -784,7 +844,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/纤维.png"
     },
     {
       "name": "细密软绒",
@@ -796,7 +857,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/细密软绒.png"
     },
     {
       "name": "耀目的丰盈玉米",
@@ -808,7 +870,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/耀目的丰盈玉米.png"
     },
     {
       "name": "耀目的金麦",
@@ -820,7 +883,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/耀目的金麦.png"
     },
     {
       "name": "苔覆土壤",
@@ -832,7 +896,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/苔覆土壤.png"
     },
     {
       "name": "蓝晶",
@@ -844,7 +909,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/蓝晶.png"
     },
     {
       "name": "蜜汁",
@@ -856,7 +922,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/蜜汁.png"
     },
     {
       "name": "软木",
@@ -868,7 +935,8 @@
       "confidence": "高",
       "source": "bag_mat",
       "alias": [],
-      "note": "背包标价含35%徽标，原价待补"
+      "note": "背包标价含35%徽标，原价待补",
+      "icon": "data/avatars/软木.png"
     },
     {
       "name": "软木板",
@@ -882,7 +950,8 @@
       "alias": [
         "木板"
       ],
-      "note": "背包标价含35%徽标，原价待补"
+      "note": "背包标价含35%徽标，原价待补",
+      "icon": "data/avatars/软木板.png"
     },
     {
       "name": "遗落旧蜕",
@@ -894,7 +963,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/遗落旧蜕.png"
     },
     {
       "name": "醇厚的奶",
@@ -906,7 +976,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/醇厚的奶.png"
     },
     {
       "name": "金露花",
@@ -918,7 +989,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/金露花.png"
     },
     {
       "name": "锋锐利喙",
@@ -930,7 +1002,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/锋锐利喙.png"
     },
     {
       "name": "镜铁矿",
@@ -942,7 +1015,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/镜铁矿.png"
     },
     {
       "name": "镜铁锭",
@@ -954,7 +1028,8 @@
       "confidence": "高",
       "source": "bag_mat",
       "alias": [],
-      "note": "无徽标，视为原价"
+      "note": "无徽标，视为原价",
+      "icon": "data/avatars/镜铁锭.png"
     },
     {
       "name": "闪锡矿",
@@ -966,7 +1041,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/闪锡矿.png"
     },
     {
       "name": "青铜锭",
@@ -978,7 +1054,8 @@
       "confidence": "高",
       "source": "bag_mat",
       "alias": [],
-      "note": "无徽标，视为原价"
+      "note": "无徽标，视为原价",
+      "icon": "data/avatars/青铜锭.png"
     },
     {
       "name": "顺滑凝脂",
@@ -990,7 +1067,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/顺滑凝脂.png"
     },
     {
       "name": "风铜矿",
@@ -1002,7 +1080,8 @@
       "confidence": "低",
       "source": "bag_mat",
       "alias": [],
-      "note": "卡片被裁，价格未读全"
+      "note": "卡片被裁，价格未读全",
+      "icon": "data/avatars/风铜矿.png"
     },
     {
       "name": "风铜锭",
@@ -1014,7 +1093,8 @@
       "confidence": "高",
       "source": "bag_mat",
       "alias": [],
-      "note": "无徽标，视为原价"
+      "note": "无徽标，视为原价",
+      "icon": "data/avatars/风铜锭.png"
     },
     {
       "name": "飞燕花",
@@ -1026,7 +1106,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/飞燕花.png"
     },
     {
       "name": "鳞光薄膜",
@@ -1038,7 +1119,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/鳞光薄膜.png"
     },
     {
       "name": "黄玉",
@@ -1050,7 +1132,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/黄玉.png"
     },
     {
       "name": "优质友爱团子",
@@ -1062,7 +1145,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/优质友爱团子.png"
     },
     {
       "name": "优质浓郁茄汁烩面",
@@ -1074,7 +1158,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/优质浓郁茄汁烩面.png"
     },
     {
       "name": "优质金麦面包",
@@ -1086,7 +1171,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/优质金麦面包.png"
     },
     {
       "name": "斑红菇",
@@ -1098,7 +1184,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/斑红菇.png"
     },
     {
       "name": "普通卷卷蛋饼",
@@ -1110,7 +1197,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/普通卷卷蛋饼.png"
     },
     {
       "name": "普通友爱团子",
@@ -1122,7 +1210,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/普通友爱团子.png"
     },
     {
       "name": "普通夏露露风味烤串",
@@ -1134,7 +1223,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/普通夏露露风味烤串.png"
     },
     {
       "name": "普通大块头炭烤肉",
@@ -1146,7 +1236,8 @@
       "confidence": "高",
       "source": "bag_food_b",
       "alias": [],
-      "note": "无徽标，视为原价"
+      "note": "无徽标，视为原价",
+      "icon": "data/avatars/普通大块头炭烤肉.png"
     },
     {
       "name": "普通奶香薯泥",
@@ -1158,7 +1249,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": "截图标价 493 含35%"
+      "note": "截图标价 493 含35%",
+      "icon": "data/avatars/普通奶香薯泥.png"
     },
     {
       "name": "普通小份波波饼",
@@ -1170,7 +1262,8 @@
       "confidence": "高",
       "source": "bag_food_b",
       "alias": [],
-      "note": "无徽标，视为原价"
+      "note": "无徽标，视为原价",
+      "icon": "data/avatars/普通小份波波饼.png"
     },
     {
       "name": "普通幸运甜糕",
@@ -1182,7 +1275,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": "截图标价 423 含35%"
+      "note": "截图标价 423 含35%",
+      "icon": "data/avatars/普通幸运甜糕.png"
     },
     {
       "name": "普通惊奇爆谷",
@@ -1196,7 +1290,8 @@
       "alias": [
         "爆米花"
       ],
-      "note": "无徽标，视为原价"
+      "note": "无徽标，视为原价",
+      "icon": "data/avatars/普通惊奇爆谷.png"
     },
     {
       "name": "普通新月炖肉",
@@ -1208,7 +1303,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": "截图标价 520 含35%"
+      "note": "截图标价 520 含35%",
+      "icon": "data/avatars/普通新月炖肉.png"
     },
     {
       "name": "普通星临者素肉丸",
@@ -1220,7 +1316,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": "截图标价 113 含35%"
+      "note": "截图标价 113 含35%",
+      "icon": "data/avatars/普通星临者素肉丸.png"
     },
     {
       "name": "普通汁汁炖肉",
@@ -1232,7 +1329,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/普通汁汁炖肉.png"
     },
     {
       "name": "普通派派酥",
@@ -1244,7 +1342,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/普通派派酥.png"
     },
     {
       "name": "普通浮浮云朵糖",
@@ -1256,7 +1355,8 @@
       "confidence": "高",
       "source": "bag_food_b",
       "alias": [],
-      "note": "无徽标，视为原价"
+      "note": "无徽标，视为原价",
+      "icon": "data/avatars/普通浮浮云朵糖.png"
     },
     {
       "name": "普通清爽沙拉",
@@ -1268,7 +1368,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": "截图标价 153 含35%"
+      "note": "截图标价 153 含35%",
+      "icon": "data/avatars/普通清爽沙拉.png"
     },
     {
       "name": "普通火辣辣辣红果",
@@ -1280,7 +1381,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/普通火辣辣辣红果.png"
     },
     {
       "name": "普通狼牙月薯",
@@ -1292,7 +1394,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/普通狼牙月薯.png"
     },
     {
       "name": "普通玉米煎饼",
@@ -1304,7 +1407,8 @@
       "confidence": "高",
       "source": "rec_corn",
       "alias": [],
-      "note": "配方界面售价"
+      "note": "配方界面售价",
+      "icon": "data/avatars/普通玉米煎饼.png"
     },
     {
       "name": "普通璐璐卡营养餐",
@@ -1316,7 +1420,8 @@
       "confidence": "高",
       "source": "bag_food_b",
       "alias": [],
-      "note": "无徽标，视为原价"
+      "note": "无徽标，视为原价",
+      "icon": "data/avatars/普通璐璐卡营养餐.png"
     },
     {
       "name": "普通甘味酱菜",
@@ -1328,7 +1433,8 @@
       "confidence": "高",
       "source": "bag_food_b",
       "alias": [],
-      "note": "无徽标，视为原价"
+      "note": "无徽标，视为原价",
+      "icon": "data/avatars/普通甘味酱菜.png"
     },
     {
       "name": "普通禽肉卷饼",
@@ -1340,7 +1446,8 @@
       "confidence": "高",
       "source": "bag_food_b",
       "alias": [],
-      "note": "无徽标，视为原价"
+      "note": "无徽标，视为原价",
+      "icon": "data/avatars/普通禽肉卷饼.png"
     },
     {
       "name": "普通红烩肉排",
@@ -1352,7 +1459,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/普通红烩肉排.png"
     },
     {
       "name": "普通红茄汁",
@@ -1364,7 +1472,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/普通红茄汁.png"
     },
     {
       "name": "普通红茄蜜",
@@ -1376,7 +1485,8 @@
       "confidence": "高",
       "source": "bag_food_b",
       "alias": [],
-      "note": "无徽标，视为原价"
+      "note": "无徽标，视为原价",
+      "icon": "data/avatars/普通红茄蜜.png"
     },
     {
       "name": "普通红萝排骨汤",
@@ -1388,7 +1498,8 @@
       "confidence": "高",
       "source": "bag_food_b",
       "alias": [],
-      "note": "无徽标，视为原价"
+      "note": "无徽标，视为原价",
+      "icon": "data/avatars/普通红萝排骨汤.png"
     },
     {
       "name": "普通茄红肉丸",
@@ -1400,7 +1511,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": "截图标价 823 含35%"
+      "note": "截图标价 823 含35%",
+      "icon": "data/avatars/普通茄红肉丸.png"
     },
     {
       "name": "普通蛋烧满味",
@@ -1412,7 +1524,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/普通蛋烧满味.png"
     },
     {
       "name": "普通蜜汁新月薯",
@@ -1424,7 +1537,8 @@
       "confidence": "高",
       "source": "bag_food_b",
       "alias": [],
-      "note": "无徽标，视为原价"
+      "note": "无徽标，视为原价",
+      "icon": "data/avatars/普通蜜汁新月薯.png"
     },
     {
       "name": "普通跑得快",
@@ -1436,7 +1550,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/普通跑得快.png"
     },
     {
       "name": "普通隔夜金麦",
@@ -1448,7 +1563,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/普通隔夜金麦.png"
     },
     {
       "name": "普通风拂麦田",
@@ -1460,7 +1576,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": "截图标价 507 含35%"
+      "note": "截图标价 507 含35%",
+      "icon": "data/avatars/普通风拂麦田.png"
     },
     {
       "name": "桃荔子",
@@ -1472,7 +1589,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/桃荔子.png"
     },
     {
       "name": "汁石",
@@ -1484,7 +1602,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/汁石.png"
     },
     {
       "name": "清月果",
@@ -1496,7 +1615,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/清月果.png"
     },
     {
       "name": "璐璐卡爱心药膳（改）",
@@ -1508,7 +1628,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/璐璐卡爱心药膳（改）.png"
     },
     {
       "name": "红果",
@@ -1520,7 +1641,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/红果.png"
     },
     {
       "name": "苗鸡木雕",
@@ -1532,7 +1654,8 @@
       "confidence": "高",
       "source": "rec_wood",
       "alias": [],
-      "note": "配方界面售价"
+      "note": "配方界面售价",
+      "icon": "data/avatars/苗鸡木雕.png"
     },
     {
       "name": "苦阳果",
@@ -1544,7 +1667,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/苦阳果.png"
     },
     {
       "name": "金红蜜语",
@@ -1556,7 +1680,8 @@
       "confidence": "中",
       "source": "tempdir",
       "alias": [],
-      "note": ""
+      "note": "",
+      "icon": "data/avatars/金红蜜语.png"
     },
     {
       "name": "云棉布",
@@ -1568,7 +1693,8 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对"
+      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "icon": "data/avatars/云棉布.png"
     },
     {
       "name": "凝质晶球",
@@ -1580,7 +1706,8 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对"
+      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "icon": "data/avatars/凝质晶球.png"
     },
     {
       "name": "密文环饰",
@@ -1592,7 +1719,8 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对"
+      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "icon": "data/avatars/密文环饰.png"
     },
     {
       "name": "斑斓羽冠",
@@ -1604,7 +1732,8 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对"
+      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "icon": "data/avatars/斑斓羽冠.png"
     },
     {
       "name": "普通丰获恩典",
@@ -1616,7 +1745,8 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对；900 为涨后价，index 箭头确认"
+      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对；900 为涨后价，index 箭头确认",
+      "icon": "data/avatars/普通丰获恩典.png"
     },
     {
       "name": "普通南瓜杰克蛋糕",
@@ -1628,7 +1758,8 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对"
+      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "icon": "data/avatars/普通南瓜杰克蛋糕.png"
     },
     {
       "name": "普通双色派派糖",
@@ -1640,7 +1771,8 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对"
+      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "icon": "data/avatars/普通双色派派糖.png"
     },
     {
       "name": "普通圆滚滚南瓜包",
@@ -1652,7 +1784,8 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对"
+      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "icon": "data/avatars/普通圆滚滚南瓜包.png"
     },
     {
       "name": "普通珍珠薯泥",
@@ -1664,7 +1797,8 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对"
+      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "icon": "data/avatars/普通珍珠薯泥.png"
     },
     {
       "name": "普通秋日田园派",
@@ -1676,7 +1810,8 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对"
+      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "icon": "data/avatars/普通秋日田园派.png"
     },
     {
       "name": "普通谷仓满溢",
@@ -1688,7 +1823,8 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对；405 为涨后价，index 箭头确认"
+      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对；405 为涨后价，index 箭头确认",
+      "icon": "data/avatars/普通谷仓满溢.png"
     },
     {
       "name": "浮音风铃",
@@ -1700,7 +1836,8 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对"
+      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "icon": "data/avatars/浮音风铃.png"
     },
     {
       "name": "盐",
@@ -1712,7 +1849,8 @@
       "confidence": "高",
       "source": "rec_screen",
       "alias": [],
-      "note": "用户提供原价"
+      "note": "用户提供原价",
+      "icon": "data/avatars/盐.png"
     },
     {
       "name": "软绒围巾",
@@ -1724,7 +1862,8 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对"
+      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "icon": "data/avatars/软绒围巾.png"
     },
     {
       "name": "轻羽冠",
@@ -1736,7 +1875,8 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对"
+      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "icon": "data/avatars/轻羽冠.png"
     },
     {
       "name": "迷你狼神石俑",
@@ -1748,7 +1888,8 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对"
+      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "icon": "data/avatars/迷你狼神石俑.png"
     },
     {
       "name": "雕花首饰盒",
@@ -1760,7 +1901,8 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对"
+      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "icon": "data/avatars/雕花首饰盒.png"
     },
     {
       "name": "优质大块头炭烤肉",
@@ -1772,7 +1914,8 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对；94 为涨后价，index 箭头确认"
+      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对；94 为涨后价，index 箭头确认",
+      "icon": "data/avatars/优质大块头炭烤肉.png"
     },
     {
       "name": "优质蜜汁新月薯",
@@ -1784,7 +1927,8 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对；127 为涨后价，index 箭头确认"
+      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对；127 为涨后价，index 箭头确认",
+      "icon": "data/avatars/优质蜜汁新月薯.png"
     },
     {
       "name": "普通浓郁茄汁烩面",
@@ -1796,7 +1940,8 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对"
+      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "icon": "data/avatars/普通浓郁茄汁烩面.png"
     },
     {
       "name": "普通金麦面包",
@@ -1808,7 +1953,8 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对"
+      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "icon": "data/avatars/普通金麦面包.png"
     },
     {
       "name": "云棉",
@@ -1820,7 +1966,8 @@
       "confidence": "高",
       "source": "user",
       "alias": [],
-      "note": "用户提供原价"
+      "note": "用户提供原价",
+      "icon": "data/avatars/云棉.png"
     },
     {
       "name": "皮制加多利摆件",
@@ -1832,7 +1979,8 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面"
+      "note": "售价取自制作界面",
+      "icon": "data/avatars/皮制加多利摆件.png"
     }
   ],
   "recipes": [

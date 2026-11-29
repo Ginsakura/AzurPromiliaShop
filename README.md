@@ -27,6 +27,7 @@ data/
   items.csv        物品库：原材料 / 半成品 / 成品，各自价格与星级
   recipes.csv      配方库：产物 ← 材料 × 数量（连接两类物品）
   config.json      涨价倍率、默认涨价材料、今日/明日行情预设、标题
+  avatars/         [生成] 物品贴图 96×96，页面上的小头像就是它
   shop-data.js     [生成] 页面直接加载的数据快照
   shop-data.json   [生成] 同上的 JSON
 build.py           CSV → 校验 → shop.db + shop-data.js
@@ -37,6 +38,8 @@ assets/            engine.js（计算引擎）· app.js（交互）· style.css
 tools/test_engine.js  引擎自测：node tools/test_engine.js
 tools/shot.js         浏览器自检（CDP 截图 + 控制台报错）：node tools/shot.js
 tools/probe.js        在页面里跑一段 JS 并截图：node tools/probe.js "document.title"
+tools/make_avatars.py 物品贴图整理：data/icons + data/templates -> data/avatars
+tools/harvest_from_recipe.py  从配方屏抠产物大图 -> data/icons/recipe
 screenshots/      原始游戏截图（解析来源）
 ```
 
@@ -85,11 +88,36 @@ python build.py
 
 已接的坑和未做的见 TODO.md（星级价格、index 箭头、缺价材料等）。
 
+## 物品贴图（头像）
+
+页面表格和详情抽屉左上角的小方图就是这里来的，`build.py` 只负责把路径挂到物品上：
+
+```bat
+.venv\Scripts\python.exe tools\harvest_from_recipe.py   :: 配方屏白卡抠产物大图 -> data/icons/recipe
+.venv\Scripts\python.exe tools\make_avatars.py          :: 整理成 96×96 -> data/avatars
+python build.py                                          :: 挂 icon 字段 + 写进 shop.db
+```
+
+三个来源，优先级从高到低：
+
+| 来源 | 覆盖 | 说明 |
+| --- | --- | --- |
+| `data/icons/recipe/` | 70 个成品 | 配方屏右侧白卡上的产物大图，最清楚，也不带行情角标 |
+| `data/icons/` | 78 个材料 | 背包卡片切出来的，切的时候把「↑35%」角标一起框进去了，`make_avatars.py` 会按颜色找出来裁掉 |
+| `data/templates/materials/` | 17 个材料 | 配方屏材料格，补背包没拍到的 |
+
+148 条里 147 条有图（只差 `移形软壳`，哪张截图里都没出过镜）。找不到图就退回原来的两字简称，
+`<img>` 加载失败也会自动退回（`.fb` 垫在图下面）。
+
+角标识别不是万能的：只认「青绿、低饱和、面积 400~2600、外接框接近正方形、右边顶到图边」的团块，
+实测 165 张里 10 张被裁。剩下的偶发残留（角标压在金色麦穗那种同色物体上）肉眼在 34px 下看不出。
+换个角度看，这也是为什么优先用配方屏的图——那边根本没有角标这回事。
+
 ## 页面里能干什么
 
 
 - **左侧**：调倍率（默认 +35%）、切「全部加成 / 仅涨价链」、开关「成本按涨后价」「食材最低星级」；点材料芯片 = 选今天涨价的材料；「今日行情 / 明日预告」一键套用 `config.json` 里的预设。
-- **中间**：按利润比排名的商品表，直接列出**所需原料**（涨价的材料标 ↑ 橙色），点原料芯片可反查它被谁用到。
+- **中间**：按利润比排名的商品表，每行带物品贴图，直接列出**所需原料**（涨价的材料标 ↑ 橙色），点原料芯片可反查它被谁用到。
 - **抽屉**：售价 / 成本 / 利润比 / 毛利 + 配方明细（单价、占比）+ 摊到原材料 + 备注来源。
 - **底部**：待补数据清单（缺配方 15 条、缺价格 3 条），点一下就打开详情。
 

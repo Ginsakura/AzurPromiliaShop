@@ -433,6 +433,19 @@
     return '亏本';
   }
 
+  /* ---------------- 贴图头像 ---------------- */
+  function avatarClass(item) {
+    var cls = item.category === '原材料' ? 'mat' : (item.category === '半成品' ? 'mid' : '');
+    return 'avatar ' + cls + (item.icon ? ' pic ' : '');
+  }
+  function avatarInner(item, name) {
+    var short = esc(((item.family || name || '')).slice(0, 2));
+    if (!item.icon) return short;
+    // 贴图挂了就退回两字简称（.fb 一直在图下面垫着）
+    return '<span class="fb">' + short + '</span>' +
+      '<img class="avatar-img" src="' + esc(item.icon) + '" alt="" loading="lazy" decoding="async">';
+  }
+
   function renderTable(res) {
     var rows = filtered(res);
     var maxRatio = rows.reduce(function (m, r) { return r.ratio != null ? Math.max(m, r.ratio) : m; }, 1);
@@ -449,7 +462,6 @@
       var cls = ratioClass(r.ratio);
       var width = r.ratio == null ? 100 : Math.max(6, Math.min(100, (r.ratio / maxRatio) * 100));
       var item = model.byName.get(r.name) || {};
-      var avatarCls = r.category === '原材料' ? 'mat' : (r.category === '半成品' ? 'mid' : '');
       var risenTags = (r.direct || []).map(function (d) {
         var up = d.risen && d.risen.length;
         return '<button type="button" class="ing-pill' + (up ? ' up' : '') + '" data-open="' + esc(d.name) + '"' +
@@ -459,7 +471,7 @@
       var costWarn = r.costComplete ? '' : ' title="部分材料缺价格，成本未算全"';
       return '<tr data-name="' + esc(r.name) + '"' + (activeName === r.name ? ' class="active"' : '') + '>' +
         '<td><div class="cell-item">' +
-        '<div class="avatar ' + avatarCls + '">' + esc((item.family || r.name).slice(0, 2)) + '</div>' +
+        '<div class="' + avatarClass(item) + '">' + avatarInner(item, r.name) + '</div>' +
         '<div class="nm"><b>' + esc(r.name) + '</b>' +
         '<small>' + (tierStars(r.tier) || '') + ' ' + esc(r.group || '') +
         (r.confidence === '低' ? ' · <span style="color:var(--danger)">待确认</span>' : '') + '</small></div>' +
@@ -528,8 +540,8 @@
     });
 
     var avatar = $('dAvatar');
-    avatar.textContent = (item.family || name).slice(0, 2);
-    avatar.className = 'avatar ' + (item.category === '原材料' ? 'mat' : (item.category === '半成品' ? 'mid' : ''));
+    avatar.className = avatarClass(item);
+    avatar.innerHTML = avatarInner(item, name);
     $('dName').textContent = name;
     $('dMeta').innerHTML = [
       '<span class="tag">' + esc(item.category) + '</span>',
@@ -670,6 +682,14 @@
       .then(function (d) { start(d && d.items && d.items.length ? d : DATA); })
       .catch(function () { start(DATA); });
   }
+
+  // 贴图挂了就把 <img> 藏掉，露出底下垫着的两字简称
+  document.addEventListener('error', function (e) {
+    var el = e.target;
+    if (el && el.tagName === 'IMG' && el.classList && el.classList.contains('avatar-img')) {
+      el.style.display = 'none';
+    }
+  }, true);
 
   boot();
 })();

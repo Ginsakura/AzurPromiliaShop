@@ -1,0 +1,662 @@
+{
+  "云棉布.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "优质大块头炭烤肉.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "优质蜜汁新月薯.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "凝质晶球.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "坚岩砖.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "密文环饰.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "尘石砖.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "斑斓羽冠.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通丰获恩典.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通南瓜杰克蛋糕.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通卷卷蛋饼.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通友爱团子.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通双色派派糖.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通圆滚滚南瓜包.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通夏露露风味烤串.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通奶香薯泥.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通小份波波饼.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通幸运甜糕.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通惊奇爆谷.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通新月炖肉.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通新月薯泥.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通星临者素肉丸.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通汁汁炖肉.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通派派粉.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通派派酥.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通浓郁茄汁烩面.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通浮浮云朵糖.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通清爽沙拉.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通火辣辣辣红果.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通狼椒粉.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通狼牙月薯.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通玉米煎饼.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通玉米粉.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通珍珠薯泥.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通璐璐卡营养餐.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通甘味酱菜.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通禽肉卷饼.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通秋日田园派.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通红烩肉排.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通红茄汁.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通红茄蜜.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通红茄酱.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通红萝排骨汤.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通茄红肉丸.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通蛋烧满味.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通谷仓满溢.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通跑得快.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通金麦面包.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通金麦面粉.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通隔夜金麦.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "普通风拂麦田.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "月麻布.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "木炭.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "森镜木鼓.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "浮音风铃.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "璐璐卡爱心药膳（改）.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "皮制加多利摆件.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "盐.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "粗糙皮革.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "精皮革.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "苗鸡木雕.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "软木板.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "软绒围巾.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "轻羽冠.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "迷你狼神石俑.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "金红蜜语.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "镜铁锭.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "雕花首饰盒.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "青铜锭.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "风铜锭.png": {
+    "source": "recipe",
+    "badge_removed": false
+  },
+  "云棉.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "优质丰盈玉米.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "优质友爱团子.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "优质新月薯.png": {
+    "source": "icons",
+    "badge_removed": true
+  },
+  "优质新月薯泥.png": {
+    "source": "icons",
+    "badge_removed": true
+  },
+  "优质水灵瓜.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "优质派派.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "优质浓郁茄汁烩面.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "优质狼椒.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "优质糖心包菜.png": {
+    "source": "icons",
+    "badge_removed": true
+  },
+  "优质红茄.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "优质脆心红萝.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "优质金沙南瓜.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "优质金麦.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "优质金麦面包.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "元素凝质.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "兽灵之角.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "凝形晶核.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "加杜莲.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "卓越丰盈玉米.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "卓越新月薯.png": {
+    "source": "icons",
+    "badge_removed": true
+  },
+  "卓越糖心包菜.png": {
+    "source": "icons",
+    "badge_removed": true
+  },
+  "卓越红茄.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "卓越脆心红萝.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "卓越金麦.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "坚岩.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "完整的兽皮.png": {
+    "source": "icons",
+    "badge_removed": true
+  },
+  "密文轮盘.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "尘石.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "岚灵花.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "幽光鳞片.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "斑斓飞羽.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "斑红菇.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "新鲜的兽肉.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "新鲜的禽肉.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "新鲜的蛋.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "星质原液.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "普通丰盈玉米.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "普通大块头炭烤肉.png": {
+    "source": "icons",
+    "badge_removed": true
+  },
+  "普通新月薯.png": {
+    "source": "icons",
+    "badge_removed": true
+  },
+  "普通水灵瓜.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "普通派派.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "普通狼椒.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "普通糖心包菜.png": {
+    "source": "icons",
+    "badge_removed": true
+  },
+  "普通红茄.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "普通脆心红萝.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "普通蜜汁新月薯.png": {
+    "source": "icons",
+    "badge_removed": true
+  },
+  "普通金沙南瓜.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "普通金麦.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "月麻.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "本质之砂.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "桃荔子.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "汁石.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "清月果.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "焰光石原石.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "白糖.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "破损的兽皮.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "空脉叶片.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "红果.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "纤维.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "耀目的丰盈玉米.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "耀目的金麦.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "苔覆土壤.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "苦阳果.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "蓝晶.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "蜜汁.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "软木.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "遗落旧蜕.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "醇厚的奶.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "金露花.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "锋锐利喙.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "镜铁矿.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "闪锡矿.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "顺滑凝脂.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "风铜矿.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "飞燕花.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "鳞光薄膜.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "黄玉.png": {
+    "source": "icons",
+    "badge_removed": false
+  },
+  "金麦面粉.png": {
+    "source": "templates",
+    "badge_removed": false
+  },
+  "狼椒粉.png": {
+    "source": "templates",
+    "badge_removed": false
+  },
+  "金麦.png": {
+    "source": "templates",
+    "badge_removed": false
+  },
+  "新月薯.png": {
+    "source": "templates",
+    "badge_removed": false
+  },
+  "糖心包菜.png": {
+    "source": "templates",
+    "badge_removed": false
+  },
+  "金沙南瓜.png": {
+    "source": "templates",
+    "badge_removed": false
+  },
+  "丰盈玉米.png": {
+    "source": "templates",
+    "badge_removed": false
+  },
+  "红茄.png": {
+    "source": "templates",
+    "badge_removed": false
+  },
+  "玉米粉.png": {
+    "source": "templates",
+    "badge_removed": false
+  },
+  "派派.png": {
+    "source": "templates",
+    "badge_removed": false
+  },
+  "狼椒.png": {
+    "source": "templates",
+    "badge_removed": false
+  },
+  "脆心红萝.png": {
+    "source": "templates",
+    "badge_removed": false
+  },
+  "新月薯泥.png": {
+    "source": "templates",
+    "badge_removed": false
+  },
+  "水灵瓜.png": {
+    "source": "templates",
+    "badge_removed": false
+  },
+  "细密软绒.png": {
+    "source": "templates",
+    "badge_removed": false
+  },
+  "红茄酱.png": {
+    "source": "templates",
+    "badge_removed": false
+  },
+  "派派粉.png": {
+    "source": "templates",
+    "badge_removed": false
+  }
+}

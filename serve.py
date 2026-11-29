@@ -38,7 +38,7 @@ def payload() -> dict:
         items.append({
             "name": r["name"], "category": r["category"], "tier": r["tier"], "group": r["grp"],
             "price": r["price"], "basis": r["price_basis"], "confidence": r["confidence"],
-            "source": r["source"], "alias": alias, "note": r["note"],
+            "source": r["source"], "alias": alias, "note": r["note"], "icon": r["icon"],
         })
     recipes = [
         {"product": r["product"], "ingredient": r["ingredient"], "qty": r["qty"],
