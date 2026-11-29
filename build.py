@@ -85,7 +85,9 @@ def load(config_path: Path):
     config = json.loads(config_path.read_text(encoding="utf-8"))
     star_path = DATA / "star_rates.json"
     if star_path.exists():
-        config["star_rates"] = json.loads(star_path.read_text(encoding="utf-8")).get("rates", {})
+        star = json.loads(star_path.read_text(encoding="utf-8"))
+        config["star_rates"] = star.get("rates", {})
+        config["star_override"] = star.get("override", {})
     raw_items = read_csv(DATA / "items.csv")
     raw_recipes = read_csv(DATA / "recipes.csv")
 
@@ -352,6 +354,7 @@ def main() -> int:
             "defaultRisenGroups": config.get("default_risen_groups", []),
             "presets": config.get("presets", []),
             "starRates": config.get("star_rates", {"1": 1.0, "2": 1.25, "3": 1.5, "4": 2.0, "5": 2.5}),
+            "starOverride": config.get("star_override", {}),
             "tierPrefixes": config.get("tier_prefixes", ["普通", "优质", "卓越"]),
         },
         "items": items,

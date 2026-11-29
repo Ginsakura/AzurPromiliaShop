@@ -47,7 +47,15 @@
     var cfg = data.config || {};
     var prefixes = cfg.tierPrefixes && cfg.tierPrefixes.length ? cfg.tierPrefixes : DEFAULT_TIER_PREFIXES;
     var starRates = cfg.starRates || { 1: 1.0, 2: 1.25, 3: 1.5, 4: 2.0, 5: 2.5 };
+    var starOverride = cfg.starOverride || {};
     function rateOf(tier) { return starRates[String(tier || 1)] || starRates[1] || 1; }
+    // 实测过星级的族优先用自己的倍率（金麦这种廉价作物走等差，不能套通用阶梯）
+    function rateFor(family, tier) {
+      var row = starOverride[family];
+      var t = tier || 1;
+      if (row && row.length >= t && row[t - 1] > 0) return row[t - 1];
+      return rateOf(t);
+    }
     function tierNumber(name, item) {
       if (item && item.tier) return item.tier;
       for (var i = 0; i < prefixes.length; i++) {
@@ -126,6 +134,31 @@
       return best;
     }
 
+    // 升星：产物星级 = floor(Σ(份数×原料星级) / Σ份数)，小数部分 = 升一星的概率。
+    // 所以「稳出 N★」= 全部原料都是 N★；只升一部分时按加权平均给概率。
+    function starPlan(name) {
+      var rec = recipeFor(name);
+      if (!rec.length) return null;
+      var totalQty = 0, parts = [];
+      rec.forEach(function (r) {
+        totalQty += r.qty;
+        parts.push({ name: r.ingredient, qty: r.qty });
+      });
+      var rows = [];
+      for (var t = 2; t <= 5; t++) {
+        var avgHalf = 1 + (t - 1) / 2;      // 一半份数升到 t ★ 时的加权平均
+        var baseHalf = Math.floor(avgHalf + 1e-9);
+        rows.push({
+          tier: t,
+          avgAll: t,                         // 全部升到 t ★ → 平均正好 t
+          avgHalf: avgHalf,
+          baseHalf: baseHalf,                // 保底星级
+          chanceHalf: Math.round((avgHalf - baseHalf) * 100) / 100  // 再升一星的概率
+        });
+      }
+      return { totalQty: totalQty, parts: parts, rows: rows };
+    }
+
     var model = {
       items: items,
       byName: byName,
@@ -134,6 +167,9 @@
       recipeFor: recipeFor,
       priceSibling: priceSibling,
       rateOf: rateOf,
+      rateFor: rateFor,
+      starOverride: starOverride,
+      starPlan: starPlan,
       usedIn: usedIn,
       groups: groups,
       materialFamilies: materialFamilies,
@@ -174,10 +210,11 @@
         v = it.basis === '涨后' ? Math.floor(it.price / (1 + rate)) : it.price;
       } else if (it) {
         // 没标价的高星变体：用同族有价的那档按星级倍率推（2★=1.25、3★=1.5…）
+        // 实测过的族走自己的倍率表，例如金麦链路 2★ 是 1.56 而不是 1.25
         var sib = model.priceSibling(name);
         if (sib) {
           var sibBase = sib.basis === '涨后' ? Math.floor(sib.price / (1 + rate)) : sib.price;
-          var rSelf = model.rateOf(it.tier), rSib = model.rateOf(sib.tier);
+          var rSelf = model.rateFor(it.family, it.tier), rSib = model.rateFor(sib.family, sib.tier);
           v = Math.round(sibBase * rSelf / rSib);
         }
       }
@@ -231,8 +268,11 @@
       }
       st.add(name);
       var rec = model.recipeFor(name);
+      // 原材料一律按市场价算：它就算有配方（硬木=软木×3、坚岩砖=坚岩×3），
+      // 也是「能买到的原料」，成本口径应该跟着商店走，不然下游全被手搓价压低。
+      var isRaw = it && it.category === '原材料';
       var res;
-      if (rec.length) {
+      if (rec.length && !isRaw) {
         var total = 0, complete = true, missing = [], parts = [];
         for (var i = 0; i < rec.length; i++) {
           var ing = resolve(rec[i].ingredient);
@@ -258,12 +298,13 @@
       } else {
         var b = basePrice(name);
         if (b == null) {
-          res = { unit: null, complete: false, parts: [], hasRecipe: false, missing: [name] };
+          res = { unit: null, complete: false, parts: [], hasRecipe: rec.length > 0, missing: [name] };
         } else {
           var ri = risenInfo(name);
           var mult = (costUplift && ri) ? 1 + rate : 1;
           var unit = mult > 1 ? Math.ceil(b * mult) : b;  // 涨价时按游戏显示值（向上取整）
-          res = { unit: unit, complete: true, parts: [], hasRecipe: false, risen: ri, base: b, mult: mult };
+          res = { unit: unit, complete: true, parts: [], hasRecipe: rec.length > 0,
+                  risen: ri, base: b, mult: mult };
         }
       }
       st.delete(name);

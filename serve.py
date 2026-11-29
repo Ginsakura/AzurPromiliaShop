@@ -54,6 +54,10 @@ def payload() -> dict:
         warnings = []
 
     cfg = json.loads(CONFIG.read_text(encoding="utf-8")) if CONFIG.exists() else {}
+    star = {}
+    star_path = CONFIG.parent / "star_rates.json"
+    if star_path.exists():
+        star = json.loads(star_path.read_text(encoding="utf-8"))
     return {
         "meta": {
             "builtAt": meta.get("built_at", ""),
@@ -69,6 +73,8 @@ def payload() -> dict:
             "defaultRisenGroups": cfg.get("default_risen_groups", []),
             "presets": cfg.get("presets", []),
             "tierPrefixes": cfg.get("tier_prefixes", ["普通", "优质", "卓越"]),
+            "starRates": star.get("rates", {"1": 1.0, "2": 1.25, "3": 1.5, "4": 2.0, "5": 2.5}),
+            "starOverride": star.get("override", {}),
         },
         "items": items,
         "recipes": recipes,

@@ -2,5 +2,6 @@
 screenshots/
 __pycache__/
 _shot/
-tools/out/recipe_products.json
-tools/out/avatars_sheet.png
+_collect/
+data/*.backup-*.csv
+tools/out/*

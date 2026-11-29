@@ -1,9 +1,9 @@
 {
   "meta": {
-    "builtAt": "2026-11-29 15:26",
+    "builtAt": "2026-11-29 17:44",
     "source": "data/items.csv + data/recipes.csv",
-    "itemCount": 148,
-    "recipeCount": 148,
+    "itemCount": 185,
+    "recipeCount": 153,
     "warnings": []
   },
   "config": {
@@ -37,6 +37,78 @@
       "3": 1.5,
       "4": 2.0,
       "5": 2.5
+    },
+    "starOverride": {
+      "金麦面粉": [
+        1.0,
+        1.5556,
+        2.0,
+        2.5556,
+        3.0
+      ],
+      "金麦面包": [
+        1.0,
+        1.5556,
+        2.0,
+        2.5556,
+        3.0
+      ],
+      "卷卷蛋饼": [
+        1.0,
+        1.5357,
+        1.9643,
+        2.5,
+        2.9286
+      ],
+      "派派酥": [
+        1.0,
+        1.3302,
+        1.7075,
+        2.2264,
+        2.6981
+      ],
+      "秋日田园派": [
+        1.0,
+        1.3523,
+        1.7215,
+        2.2416,
+        2.7114
+      ],
+      "狼椒粉": [
+        1.0,
+        1.1667,
+        1.5,
+        2.0,
+        2.5
+      ],
+      "红茄酱": [
+        1.0,
+        1.1944,
+        1.5,
+        2.0,
+        2.5
+      ],
+      "玉米粉": [
+        1.0,
+        1.2778,
+        1.5,
+        2.0,
+        2.5
+      ],
+      "派派粉": [
+        1.0,
+        1.1667,
+        1.5,
+        2.0,
+        2.5
+      ],
+      "新月薯泥": [
+        1.0,
+        1.25,
+        1.5,
+        2.0,
+        2.5
+      ]
     },
     "tierPrefixes": [
       "普通",
@@ -233,7 +305,7 @@
       "name": "元素凝质",
       "category": "原材料",
       "tier": 0,
-      "group": "未分类",
+      "group": "奇波素材",
       "price": 3,
       "basis": "原价",
       "confidence": "中",
@@ -788,7 +860,7 @@
       "source": "tempdir",
       "alias": [],
       "note": "",
-      "icon": null
+      "icon": "data/avatars/移形软壳.png"
     },
     {
       "name": "空脉叶片",
@@ -885,7 +957,7 @@
       "name": "苔覆土壤",
       "category": "原材料",
       "tier": 0,
-      "group": "未分类",
+      "group": "奇波素材",
       "price": 3,
       "basis": "原价",
       "confidence": "中",
@@ -1976,6 +2048,487 @@
       "alias": [],
       "note": "售价取自制作界面",
       "icon": "data/avatars/皮制加多利摆件.png"
+    },
+    {
+      "name": "硬木板",
+      "category": "半成品",
+      "tier": 0,
+      "group": "手工",
+      "price": 11,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "工作室商品页；无涨价箭头，售价即原价",
+      "icon": "data/avatars/硬木板.png"
+    },
+    {
+      "name": "木关节岩蹄玩具",
+      "category": "成品",
+      "tier": 0,
+      "group": "手工",
+      "price": 275,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "工作室商品页；无涨价箭头",
+      "icon": "data/avatars/木关节岩蹄玩具.png"
+    },
+    {
+      "name": "拼色皮革风景画",
+      "category": "成品",
+      "tier": 0,
+      "group": "手工",
+      "price": 165,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "页面标价 223 带涨价箭头，原价=floor(223/1.35)=165",
+      "icon": "data/avatars/拼色皮革风景画.png"
+    },
+    {
+      "name": "古力炉",
+      "category": "成品",
+      "tier": 0,
+      "group": "手工",
+      "price": 275,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "工作室商品页；无涨价箭头；材料待确认",
+      "icon": "data/avatars/古力炉.png"
+    },
+    {
+      "name": "公正之仪摆件",
+      "category": "成品",
+      "tier": 0,
+      "group": "手工",
+      "price": 400,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "工作室商品页；无涨价箭头",
+      "icon": "data/avatars/公正之仪摆件.png"
+    },
+    {
+      "name": "硬木",
+      "category": "原材料",
+      "tier": 0,
+      "group": "木",
+      "price": 3,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "用户口述：3 Coin",
+      "icon": "data/avatars/硬木.png"
+    },
+    {
+      "name": "优质奶香薯泥",
+      "category": "成品",
+      "tier": 2,
+      "group": "烹饪",
+      "price": 455,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "商店卡片标价 615 带35%徽标，原价 floor(615/1.35)=455；与星级样本 455 吻合",
+      "icon": "data/avatars/普通奶香薯泥.png"
+    },
+    {
+      "name": "优质金沙南瓜",
+      "category": "原材料",
+      "tier": 2,
+      "group": "作物",
+      "price": 38,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "商店卡片（无徽标）",
+      "icon": "data/avatars/优质金沙南瓜.png"
+    },
+    {
+      "name": "卓越狼椒",
+      "category": "原材料",
+      "tier": 3,
+      "group": "作物",
+      "price": 18,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "商店卡片（无徽标）",
+      "icon": "data/avatars/优质狼椒.png"
+    },
+    {
+      "name": "月麻",
+      "category": "原材料",
+      "tier": 0,
+      "group": "作物",
+      "price": 6,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "商店卡片（无徽标）",
+      "icon": "data/avatars/月麻.png"
+    },
+    {
+      "name": "恒定核心",
+      "category": "原材料",
+      "tier": 0,
+      "group": "奇波素材",
+      "price": 10,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "商店卡片（无徽标）",
+      "icon": "data/avatars/恒定核心.png"
+    },
+    {
+      "name": "磨损部件",
+      "category": "原材料",
+      "tier": 0,
+      "group": "奇波素材",
+      "price": 3,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "商店卡片（无徽标）",
+      "icon": "data/avatars/磨损部件.png"
+    },
+    {
+      "name": "空铁矿",
+      "category": "原材料",
+      "tier": 0,
+      "group": "矿物",
+      "price": 5,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "商店卡片（无徽标）",
+      "icon": "data/avatars/空铁矿.png"
+    },
+    {
+      "name": "苍火黄矿",
+      "category": "原材料",
+      "tier": 0,
+      "group": "矿物",
+      "price": 3,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "商店卡片（无徽标）",
+      "icon": "data/avatars/苍火黄矿.png"
+    },
+    {
+      "name": "闪硝矿",
+      "category": "原材料",
+      "tier": 0,
+      "group": "矿物",
+      "price": 10,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "商店卡片（无徽标）",
+      "icon": "data/avatars/闪硝矿.png"
+    },
+    {
+      "name": "优质派派粉",
+      "category": "半成品",
+      "tier": 2,
+      "group": "磨坊",
+      "price": 63,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "磨坊星级变体；店内价即原价",
+      "icon": "data/avatars/优质派派粉.png"
+    },
+    {
+      "name": "优质狼椒粉",
+      "category": "半成品",
+      "tier": 2,
+      "group": "磨坊",
+      "price": 63,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "磨坊星级变体；店内价即原价",
+      "icon": "data/avatars/优质狼椒粉.png"
+    },
+    {
+      "name": "优质玉米粉",
+      "category": "半成品",
+      "tier": 2,
+      "group": "磨坊",
+      "price": 23,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "磨坊星级变体；店内价即原价",
+      "icon": "data/avatars/优质玉米粉.png"
+    },
+    {
+      "name": "优质红茄酱",
+      "category": "半成品",
+      "tier": 2,
+      "group": "磨坊",
+      "price": 86,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "磨坊星级变体；店内价即原价",
+      "icon": "data/avatars/优质红茄酱.png"
+    },
+    {
+      "name": "优质金麦面粉",
+      "category": "半成品",
+      "tier": 2,
+      "group": "磨坊",
+      "price": 14,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "磨坊星级变体；店内价即原价",
+      "icon": "data/avatars/优质金麦面粉.png"
+    },
+    {
+      "name": "卓越派派粉",
+      "category": "半成品",
+      "tier": 3,
+      "group": "磨坊",
+      "price": 81,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "磨坊星级变体；店内价即原价",
+      "icon": "data/avatars/卓越派派粉.png"
+    },
+    {
+      "name": "卓越狼椒粉",
+      "category": "半成品",
+      "tier": 3,
+      "group": "磨坊",
+      "price": 81,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "磨坊星级变体；店内价即原价",
+      "icon": "data/avatars/卓越狼椒粉.png"
+    },
+    {
+      "name": "卓越玉米粉",
+      "category": "半成品",
+      "tier": 3,
+      "group": "磨坊",
+      "price": 27,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "磨坊星级变体；店内价即原价",
+      "icon": "data/avatars/卓越玉米粉.png"
+    },
+    {
+      "name": "卓越红茄酱",
+      "category": "半成品",
+      "tier": 3,
+      "group": "磨坊",
+      "price": 108,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "磨坊星级变体；店内价即原价",
+      "icon": "data/avatars/卓越红茄酱.png"
+    },
+    {
+      "name": "卓越金麦面粉",
+      "category": "半成品",
+      "tier": 3,
+      "group": "磨坊",
+      "price": 18,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "磨坊星级变体；店内价即原价",
+      "icon": "data/avatars/卓越金麦面粉.png"
+    },
+    {
+      "name": "完美新月薯泥",
+      "category": "半成品",
+      "tier": 4,
+      "group": "磨坊",
+      "price": 72,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "磨坊星级变体；店内价含新月薯涨价，已折回原价",
+      "icon": "data/avatars/完美新月薯泥.png"
+    },
+    {
+      "name": "完美派派粉",
+      "category": "半成品",
+      "tier": 4,
+      "group": "磨坊",
+      "price": 108,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "磨坊星级变体；店内价即原价",
+      "icon": "data/avatars/完美派派粉.png"
+    },
+    {
+      "name": "完美狼椒粉",
+      "category": "半成品",
+      "tier": 4,
+      "group": "磨坊",
+      "price": 108,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "磨坊星级变体；店内价即原价",
+      "icon": "data/avatars/完美狼椒粉.png"
+    },
+    {
+      "name": "完美玉米粉",
+      "category": "半成品",
+      "tier": 4,
+      "group": "磨坊",
+      "price": 36,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "磨坊星级变体；店内价即原价",
+      "icon": "data/avatars/完美玉米粉.png"
+    },
+    {
+      "name": "完美红茄酱",
+      "category": "半成品",
+      "tier": 4,
+      "group": "磨坊",
+      "price": 144,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "磨坊星级变体；店内价即原价",
+      "icon": "data/avatars/完美红茄酱.png"
+    },
+    {
+      "name": "完美金麦面粉",
+      "category": "半成品",
+      "tier": 4,
+      "group": "磨坊",
+      "price": 23,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "磨坊星级变体；店内价即原价",
+      "icon": "data/avatars/完美金麦面粉.png"
+    },
+    {
+      "name": "臻品新月薯泥",
+      "category": "半成品",
+      "tier": 5,
+      "group": "磨坊",
+      "price": 90,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "磨坊星级变体；店内价含新月薯涨价，已折回原价",
+      "icon": "data/avatars/臻品新月薯泥.png"
+    },
+    {
+      "name": "臻品派派粉",
+      "category": "半成品",
+      "tier": 5,
+      "group": "磨坊",
+      "price": 135,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "磨坊星级变体；店内价即原价",
+      "icon": "data/avatars/臻品派派粉.png"
+    },
+    {
+      "name": "臻品狼椒粉",
+      "category": "半成品",
+      "tier": 5,
+      "group": "磨坊",
+      "price": 135,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "磨坊星级变体；店内价即原价",
+      "icon": "data/avatars/臻品狼椒粉.png"
+    },
+    {
+      "name": "臻品玉米粉",
+      "category": "半成品",
+      "tier": 5,
+      "group": "磨坊",
+      "price": 45,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "磨坊星级变体；店内价即原价",
+      "icon": "data/avatars/臻品玉米粉.png"
+    },
+    {
+      "name": "臻品红茄酱",
+      "category": "半成品",
+      "tier": 5,
+      "group": "磨坊",
+      "price": 180,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "磨坊星级变体；店内价即原价",
+      "icon": "data/avatars/臻品红茄酱.png"
+    },
+    {
+      "name": "臻品金麦面粉",
+      "category": "半成品",
+      "tier": 5,
+      "group": "磨坊",
+      "price": 27,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "磨坊星级变体；店内价即原价",
+      "icon": "data/avatars/臻品金麦面粉.png"
     }
   ],
   "recipes": [
@@ -2821,10 +3374,10 @@
     },
     {
       "product": "月麻布",
-      "ingredient": "岚灵花",
+      "ingredient": "月麻",
       "qty": 3,
       "confidence": "高",
-      "note": "截图模板匹配"
+      "note": "live 2026-11-29 磨坊；用户确认：月麻布的原料是月麻"
     },
     {
       "product": "木炭",
@@ -3014,6 +3567,41 @@
       "qty": 1,
       "confidence": "高",
       "note": "截图模板匹配"
+    },
+    {
+      "product": "硬木板",
+      "ingredient": "硬木",
+      "qty": 3,
+      "confidence": "高",
+      "note": "live 2026-11-29 工作室商品页（硬木板=硬木加工）"
+    },
+    {
+      "product": "木关节岩蹄玩具",
+      "ingredient": "硬木板",
+      "qty": 5,
+      "confidence": "高",
+      "note": "live 2026-11-29 工作室商品页"
+    },
+    {
+      "product": "拼色皮革风景画",
+      "ingredient": "精皮革",
+      "qty": 3,
+      "confidence": "高",
+      "note": "live 2026-11-29 工作室商品页"
+    },
+    {
+      "product": "公正之仪摆件",
+      "ingredient": "镜铁锭",
+      "qty": 5,
+      "confidence": "高",
+      "note": "live 2026-11-29 工作室商品页（材料悬停提示确认是镜铁锭）"
+    },
+    {
+      "product": "古力炉",
+      "ingredient": "坚岩砖",
+      "qty": 5,
+      "confidence": "高",
+      "note": "live 2026-11-29 工作室商品页（用户确认：蓝色品质的坚岩砖）"
     }
   ]
 }

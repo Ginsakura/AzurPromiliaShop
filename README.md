@@ -40,10 +40,18 @@ tools/shot.js         浏览器自检（CDP 截图 + 控制台报错）：node t
 tools/probe.js        在页面里跑一段 JS 并截图：node tools/probe.js "document.title"
 tools/make_avatars.py 物品贴图整理：data/icons + data/templates -> data/avatars
 tools/harvest_from_recipe.py  从配方屏抠产物大图 -> data/icons/recipe
-screenshots/      原始游戏截图（解析来源）
+screenshots/      原始游戏截图（已清理，见下方「截图已清理」说明）
 ```
 
 ## 截图解析工具
+
+> **截图已清理（2026-11-29）**：`screenshots/tempdir*` 四套原图删掉了，因为
+> 它们派生出来的东西全都已经落成独立文件（`data/icons/`、`data/templates/`、`data/avatars/`、
+> `items.csv`/`recipes.csv`/`star_prices.csv`），而且现在有「对话内采集」这条流水线，
+> 需要时重拍几张比翻旧图还快。`screenshots/` 现在只留两张行情规则图。
+>
+> 副作用：重新跑 `cluster_icons.py` / `parse_recipes.py` / `build_icons.py` 这类
+> **从原图重抽**的工具时，得先补截图（用 `tools\collect.py` 或 `tools\watch.py` 现拍）。
 
 把截图丢进 `screenshots/`（可以带子文件夹），三步走：
 
@@ -113,12 +121,48 @@ python build.py                                          :: 挂 icon 字段 + �
 实测 165 张里 10 张被裁。剩下的偶发残留（角标压在金色麦穗那种同色物体上）肉眼在 34px 下看不出。
 换个角度看，这也是为什么优先用配方屏的图——那边根本没有角标这回事。
 
+## 对话内采集（live）
+
+不是常驻脚本，而是「你在主屏翻界面、我在对话里截屏解析」的手动协作流程。
+本机是双屏（主屏 1920×1080 放游戏、副屏 1080×1920 放终端），`ImageGrab` 只抓主屏，
+所以**随时能截、不会把聊天窗口拍进去**，也不用你切焦点。
+
+```bat
+:: 截当前屏 -> 认版面 -> 解析 -> 报告（不写库）
+.venv\Scripts\python.exe tools\collect.py
+:: 识别完直接写 items.csv（自动备份）
+.venv\Scripts\python.exe tools\collect.py --apply
+:: 一批图一起解析
+.venv\Scripts\python.exe tools\collect.py --batch screenshots/live
+```
+
+要连着翻很多屏时，先开观察器（画面变了才存一帧，1 秒一次），翻完再批量解析：
+
+```bat
+.venv\Scripts\python.exe tools\watch.py --interval 1.0 --max 60
+```
+
+| 工具 | 干什么 |
+| --- | --- |
+| `tools/collect.py` | 截屏/批量 → 认版面（背包 / 配方 / 工作室 / 行情）→ 解析 → 报告 |
+| `tools/watch.py` | 盯主屏，画面变化才落一帧，去重靠 64×36 灰度差 |
+| `tools/apply_live.py` | 把**人核对过**的条目并进 CSV，字段照单全收、不猜 |
+| `tools/rename_item.py` | 改名，连带配方引用、贴图文件名一起跟上 |
+
+产物：`screenshots/live/`（原始帧）、`_collect/`（每次的报告 md）。
+
+**入库前一定过一遍人眼**：脚本能告诉你它读到了什么（标注图 + 报告），
+但「这个数字是原价还是涨后价」「这块木头到底是硬木还是硬木板」还得人判。
+实践中一次 50 帧的商店扫描，程序报 13 条「价格冲突」，全是 35% 徽标漏检导致的 ×1.35 ——
+用比值一验就清楚了，不用改数据。
+
 ## 页面里能干什么
 
 
 - **左侧**：调倍率（默认 +35%）、切「全部加成 / 仅涨价链」、开关「成本按涨后价」「食材最低星级」；点材料芯片 = 选今天涨价的材料；「今日行情 / 明日预告」一键套用 `config.json` 里的预设。
 - **中间**：按利润比排名的商品表，每行带物品贴图，直接列出**所需原料**（涨价的材料标 ↑ 橙色），点原料芯片可反查它被谁用到。
-- **抽屉**：售价 / 成本 / 利润比 / 毛利 + 配方明细（单价、占比）+ 摊到原材料 + 备注来源。
+- **筛选**：搜索框下面是「制造源」（烹饪 / 手工 / 磨坊 / 纺织 / 制革 / 熔炉 / 其他，默认全选）和「烹饪星级」（★～★★★★★，默认全选）。点一个工位 = 只看它，再点一下取消，可多选；星级的数字跟着其他筛选实时变。这两行只影响显示，不改任何计算结果，选择记在浏览器本地。
+- **抽屉**：售价 / 成本 / 利润比 / 毛利 + 配方明细（单价、占比）+ **星级推算**（1★ 实测价 × 该族倍率 → 2~5★ 推算售价）+ 升星规则提示 + 摊到原材料 + 备注来源。
 - **底部**：待补数据清单（缺配方 15 条、缺价格 3 条），点一下就打开详情。
 
 ---

@@ -46,7 +46,9 @@
       cat: 'all',
       sort: 'ratio',
       dir: 'desc',
-      search: ''
+      search: '',
+      sources: '*',        // '*' = 全部；否则是选中的制造源数组
+      cookStars: '*'       // '*' = 全部；否则是选中的烹饪星级数组
     };
     try {
       var saved = JSON.parse(localStorage.getItem(STORE) || 'null');
@@ -56,6 +58,8 @@
         });
       }
     } catch (e) { /* 忽略损坏的本地状态 */ }
+    if (base.sources !== '*' && !Array.isArray(base.sources)) base.sources = '*';
+    if (base.cookStars !== '*' && !Array.isArray(base.cookStars)) base.cookStars = '*';
     return base;
   }
   function saveState() {
@@ -77,6 +81,7 @@
     bindSeg();
     bindSwitches();
     bindToolbar();
+    bindFilters();
     bindDrawer();
     bindGuide();
     buildChips();
@@ -375,10 +380,123 @@
     });
   }
 
+  /* ---------------- 制造源 / 烹饪星级筛选 ---------------- */
+  var SRC_ORDER = ['烹饪', '手工', '磨坊', '纺织', '制革', '熔炉'];
+
+  // 制造源 = 成品/半成品身上的工位分组；带配方但分类不是产物的（坚岩砖）归到「其他」
+  var OTHER_SRC = '其他';
+  function stationList(res) {
+    var seen = {}, out = [];
+    (res && res.rows || []).forEach(function (r) {
+      if (r.category !== '成品' && r.category !== '半成品') return;
+      var g = r.group || '未分类';
+      if (!seen[g]) { seen[g] = 1; out.push(g); }
+    });
+    out.sort(function (a, b) {
+      var ia = SRC_ORDER.indexOf(a), ib = SRC_ORDER.indexOf(b);
+      if (ia < 0) ia = 99;
+      if (ib < 0) ib = 99;
+      return ia - ib || a.localeCompare(b, 'zh');
+    });
+    return out;
+  }
+  function sourceOptions(res) {
+    var list = stationList(res);
+    var hasOther = ((res && res.rows) || []).some(function (r) {
+      if (r.category === '成品' || r.category === '半成品') return false;
+      return true;
+    });
+    return hasOther ? list.concat([OTHER_SRC]) : list;
+  }
+  function sourceOf(r) {
+    var g = r.group || '';
+    if (r.category === '成品' || r.category === '半成品') return g || '未分类';
+    return OTHER_SRC;
+  }
+  var STAR_LEVELS = [1, 2, 3, 4, 5];
+  function selOn(sel, v) { return sel === '*' || sel.indexOf(v) >= 0; }
+  // 全选时点某个 = 只看它；再点一下 = 取消，取消到空就回到全选
+  function pickSel(key, v, universe) {
+    var cur = state[key];
+    if (cur === '*') {
+      cur = [v];
+    } else {
+      cur = cur.slice();
+      var i = cur.indexOf(v);
+      if (i >= 0) cur.splice(i, 1); else cur.push(v);
+      if (!cur.length) cur = universe.slice();
+    }
+    state[key] = cur.length === universe.length ? '*' : cur;
+  }
+  function srcOn(g) { return selOn(state.sources, g); }
+  // 没有星级的菜不参与星级筛选
+  function starOn(t) { return !t || selOn(state.cookStars, t); }
+
+  function renderFilters(res) {
+    var base = preFilter(res);
+    var opts = sourceOptions(res);
+    // 各芯片上的数字：只排除「制造源」这一维，星级筛选照常算进去
+    var passCook = function (r) {
+      var s = sourceOf(r);
+      return !(s === '烹饪' && !starOn(r.tier));
+    };
+    var visible = base.filter(passCook);
+    var cnt = {};
+    visible.forEach(function (r) {
+      var s = sourceOf(r);
+      cnt[s] = (cnt[s] || 0) + 1;
+    });
+
+    $('srcChips').innerHTML =
+      '<button type="button" class="fchip' + (state.sources === '*' ? ' on' : '') + '" data-src="*"' +
+      ' title="恢复成全部制造源">全部<span class="cnt">' + visible.length + '</span></button>' +
+      opts.map(function (g) {
+        return '<button type="button" class="fchip' + (srcOn(g) ? ' on' : '') + (cnt[g] ? '' : ' zero') +
+          '" data-src="' + esc(g) + '" title="' + esc(g + '：' + (cnt[g] || 0) + ' 个') + '">' +
+          esc(g) + '<span class="cnt">' + (cnt[g] || 0) + '</span></button>';
+      }).join('');
+
+    var cookOn = srcOn('烹饪');
+    $('starRow').hidden = !cookOn;
+    if (!cookOn) return;
+
+    var cookRows = base.filter(function (r) { return sourceOf(r) === '烹饪'; });
+    var sc = {};
+    cookRows.forEach(function (r) { if (r.tier) sc[r.tier] = (sc[r.tier] || 0) + 1; });
+
+    $('starChips').innerHTML =
+      '<button type="button" class="fchip' + (state.cookStars === '*' ? ' on' : '') + '" data-star="*"' +
+      ' title="恢复成全部星级">全部<span class="cnt">' + cookRows.length + '</span></button>' +
+      STAR_LEVELS.map(function (n) {
+        return '<button type="button" class="fchip stars' + (selOn(state.cookStars, n) ? ' on' : '') +
+          (sc[n] ? '' : ' zero') + '" data-star="' + n + '" title="' + n + '★：' + (sc[n] || 0) + ' 个">' +
+          tierStars(n) + '<span class="cnt">' + (sc[n] || 0) + '</span></button>';
+      }).join('');
+  }
+
+  function bindFilters() {
+    $('filterbar').addEventListener('click', function (e) {
+      var btn = e.target.closest('.fchip');
+      if (!btn) return;
+      if (btn.dataset.src !== undefined) {
+        if (btn.dataset.src === '*') state.sources = '*';
+        else pickSel('sources', btn.dataset.src, sourceOptions(last));
+      } else if (btn.dataset.star !== undefined) {
+        if (btn.dataset.star === '*') state.cookStars = '*';
+        else pickSel('cookStars', Number(btn.dataset.star), STAR_LEVELS);
+      } else {
+        return;
+      }
+      saveState();
+      render();
+    });
+  }
+
   function render() {
     syncControls();
     last = model.compute(state);
     renderKpis(last);
+    renderFilters(last);
     renderTable(last);
   }
 
@@ -391,9 +509,9 @@
     $('kpiCover').textContent = s.rated + ' / ' + res.rows.length;
   }
 
-  function filtered(res) {
+  function preFilter(res) {
     var q = (state.search || '').trim().toLowerCase();
-    var rows = res.rows.filter(function (r) {
+    return res.rows.filter(function (r) {
       if (state.cat === '成品' || state.cat === '半成品') {
         if (r.category !== state.cat) return false;
       } else if (state.cat === 'risen') {
@@ -403,6 +521,15 @@
       var hay = [r.name, r.group, r.note, model.byName.get(r.name) && model.byName.get(r.name).alias.join(' ')]
         .concat((r.direct || []).map(function (d) { return d.name; })).join(' ').toLowerCase();
       return hay.indexOf(q) >= 0;
+    });
+  }
+
+  function filtered(res) {
+    var rows = preFilter(res).filter(function (r) {
+      var s = sourceOf(r);
+      if (!srcOn(s)) return false;
+      if (s === '烹饪' && !starOn(r.tier)) return false;
+      return true;
     });
 
     var dir = state.dir === 'asc' ? 1 : -1;
@@ -593,6 +720,30 @@
           '</tr>';
       });
       html += '</tbody></table>';
+    }
+
+    // 星级推算：1★ 实测价 × 该族星级倍率
+    var fam = item.family || r.name;
+    var baseSell = r.sellBase != null ? r.sellBase : r.sell;
+    if (baseSell != null) {
+      var plan = model.starPlan(r.name);
+      var tiers = [1, 2, 3, 4, 5].map(function (t) {
+        return { t: t, rate: model.rateFor(fam, t), price: Math.round(baseSell * model.rateFor(fam, t)) };
+      });
+      html += '<div class="block-title">星级推算 <span class="tag muted">1★ 实测 × 倍率</span></div>' +
+        '<table class="recipe-table"><thead><tr><th>星级</th><th class="r">倍率</th><th class="r">推算售价</th></tr></thead><tbody>' +
+        tiers.map(function (x) {
+          var own = x.t === (item.tier || 1);
+          return '<tr><td>' + (tierStars(x.t) || '—') + (own ? ' <span class="tag">当前</span>' : '') + '</td>' +
+            '<td class="r num">×' + Engine.fmt(x.rate, 2) + '</td>' +
+            '<td class="r num">' + money(x.t === 1 ? baseSell : x.price) + '</td></tr>';
+        }).join('') + '</tbody></table>';
+      if (plan) {
+        html += '<div class="note-box" style="font-size:12px">' +
+          '<b>升星规则</b>：基础星级 = ⌊Σ(份数×原料星级) ÷ ' + plan.totalQty + '⌋（本配方共 ' + plan.totalQty + ' 份原料），' +
+          '小数部分就是升一星的概率。所以稳出 N★ 需要<b>全部原料都是 N★</b>；只升一半时平均 = 1+(N−1)/2，' +
+          '比如冲 2★ 只有 50% 概率。</div>';
+      }
     }
 
     // 递归原材料
