@@ -131,15 +131,17 @@ async function main() {
     await cdp.shot('03-chain');
 
     console.log('· 点掉「木」涨价芯片 + 恢复全部口径');
-    await cdp.evalJS('document.querySelector(\'.chip[data-group="木"]\').click(); true');
+    await cdp.evalJS('var c=document.querySelector(\'.chip[data-name="新月薯"]\')||document.querySelector(".chip[data-name]"); c && c.click(); true');
     await cdp.evalJS('document.querySelector(\'#sellModeSeg button[data-mode="all"]\').click(); true');
     await sleep(300);
-    const active = await cdp.evalJS('Array.from(document.querySelectorAll(".chip.on")).map(function(c){return c.dataset.group}).join(",")');
+    const active = await cdp.evalJS('Array.from(document.querySelectorAll(".chip.on")).map(function(c){return c.dataset.name}).join(",")');
     console.log('  仍选中 =', active);
     await cdp.shot('04-after');
 
     console.log('· 打开材质反查');
-    await cdp.evalJS('document.getElementById("pendingRecipe").querySelector(".pill").click(); true');
+    const hasPill = await cdp.evalJS('!!document.querySelector("#pendingRecipe .pill")');
+    if (hasPill) await cdp.evalJS('document.querySelector("#pendingRecipe .pill").click(); true');
+    else await cdp.evalJS('document.querySelector("#tbody tr").click(); true');
     await sleep(400);
     const title = await cdp.evalJS('document.getElementById("dName").textContent');
     console.log('  抽屉标题 =', title);

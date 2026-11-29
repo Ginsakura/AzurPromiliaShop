@@ -1,0 +1,222 @@
+[
+  {
+    "id": 1,
+    "file": "01_新鲜的兽肉.png",
+    "label": "新鲜的兽肉"
+  },
+  {
+    "id": 2,
+    "file": "02_盐.png",
+    "label": "盐"
+  },
+  {
+    "id": 3,
+    "file": "03_醇厚的奶.png",
+    "label": "醇厚的奶"
+  },
+  {
+    "id": 4,
+    "file": "04_普通小份波波饼.png",
+    "label": "普通小份波波饼"
+  },
+  {
+    "id": 5,
+    "file": "05_狼椒粉.png",
+    "label": "狼椒粉"
+  },
+  {
+    "id": 6,
+    "file": "06_unknown.png",
+    "label": ""
+  },
+  {
+    "id": 7,
+    "file": "07_金麦.png",
+    "label": "金麦"
+  },
+  {
+    "id": 8,
+    "file": "08_unknown.png",
+    "label": ""
+  },
+  {
+    "id": 9,
+    "file": "09_糖心包菜.png",
+    "label": "糖心包菜"
+  },
+  {
+    "id": 10,
+    "file": "10_金沙南瓜.png",
+    "label": "金沙南瓜"
+  },
+  {
+    "id": 11,
+    "file": "11_丰盈玉米.png",
+    "label": "丰盈玉米"
+  },
+  {
+    "id": 12,
+    "file": "12_红茄.png",
+    "label": "红茄"
+  },
+  {
+    "id": 13,
+    "file": "13_岚灵花.png",
+    "label": "岚灵花"
+  },
+  {
+    "id": 14,
+    "file": "14_新鲜的蛋.png",
+    "label": "新鲜的蛋"
+  },
+  {
+    "id": 15,
+    "file": "15_飞燕花.png",
+    "label": "飞燕花"
+  },
+  {
+    "id": 16,
+    "file": "16_unknown.png",
+    "label": ""
+  },
+  {
+    "id": 17,
+    "file": "17_派派.png",
+    "label": "派派"
+  },
+  {
+    "id": 18,
+    "file": "18_狼椒.png",
+    "label": "狼椒"
+  },
+  {
+    "id": 19,
+    "file": "19_红果.png",
+    "label": "红果"
+  },
+  {
+    "id": 20,
+    "file": "20_脆心红萝.png",
+    "label": "脆心红萝"
+  },
+  {
+    "id": 21,
+    "file": "21_木炭.png",
+    "label": "木炭"
+  },
+  {
+    "id": 22,
+    "file": "22_软木板.png",
+    "label": "软木板"
+  },
+  {
+    "id": 23,
+    "file": "23_unknown.png",
+    "label": ""
+  },
+  {
+    "id": 24,
+    "file": "24_unknown.png",
+    "label": ""
+  },
+  {
+    "id": 25,
+    "file": "25_水灵瓜.png",
+    "label": "水灵瓜"
+  },
+  {
+    "id": 26,
+    "file": "26_unknown.png",
+    "label": ""
+  },
+  {
+    "id": 27,
+    "file": "27_unknown.png",
+    "label": ""
+  },
+  {
+    "id": 28,
+    "file": "28_尘石砖.png",
+    "label": "尘石砖"
+  },
+  {
+    "id": 29,
+    "file": "29_unknown.png",
+    "label": ""
+  },
+  {
+    "id": 30,
+    "file": "30_金露花.png",
+    "label": "金露花"
+  },
+  {
+    "id": 31,
+    "file": "31_unknown.png",
+    "label": ""
+  },
+  {
+    "id": 32,
+    "file": "32_unknown.png",
+    "label": ""
+  },
+  {
+    "id": 33,
+    "file": "33_unknown.png",
+    "label": ""
+  },
+  {
+    "id": 34,
+    "file": "34_unknown.png",
+    "label": ""
+  },
+  {
+    "id": 35,
+    "file": "35_unknown.png",
+    "label": ""
+  },
+  {
+    "id": 36,
+    "file": "36_粗糙皮革.png",
+    "label": "粗糙皮革"
+  },
+  {
+    "id": 37,
+    "file": "37_破损的兽皮.png",
+    "label": "破损的兽皮"
+  },
+  {
+    "id": 38,
+    "file": "38_岚灵花.png",
+    "label": "岚灵花"
+  },
+  {
+    "id": 39,
+    "file": "39_unknown.png",
+    "label": ""
+  },
+  {
+    "id": 40,
+    "file": "40_斑斓飞羽.png",
+    "label": "斑斓飞羽"
+  },
+  {
+    "id": 41,
+    "file": "41_青铜锭.png",
+    "label": "青铜锭"
+  },
+  {
+    "id": 42,
+    "file": "42_unknown.png",
+    "label": ""
+  },
+  {
+    "id": 43,
+    "file": "43_蓝晶.png",
+    "label": "蓝晶"
+  },
+  {
+    "id": 45,
+    "file": "45_unknown.png",
+    "label": ""
+  }
+]

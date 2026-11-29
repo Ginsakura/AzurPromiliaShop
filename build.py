@@ -57,6 +57,9 @@ def to_number(value: str | None):
 
 def load(config_path: Path):
     config = json.loads(config_path.read_text(encoding="utf-8"))
+    star_path = DATA / "star_rates.json"
+    if star_path.exists():
+        config["star_rates"] = json.loads(star_path.read_text(encoding="utf-8")).get("rates", {})
     raw_items = read_csv(DATA / "items.csv")
     raw_recipes = read_csv(DATA / "recipes.csv")
 
@@ -108,6 +111,15 @@ def load(config_path: Path):
         })
 
     names = {it["name"] for it in items}
+    tier_prefixes = config.get("tier_prefixes", ["普通", "优质", "卓越", "稀有"])
+
+    def strip_tier(n: str) -> str:
+        for t in tier_prefixes:
+            if n.startswith(t) and len(n) > len(t):
+                return n[len(t):]
+        return n
+
+    families = {strip_tier(n) for n in names}
     recipes, pair_seen = [], set()
     for i, row in enumerate(raw_recipes, start=2):
         product = row.get("product", "")
@@ -119,7 +131,7 @@ def load(config_path: Path):
         if product not in names:
             errors.append(f"recipes.csv 第 {i} 行：产物「{product}」不在 items.csv")
             continue
-        if ingredient not in names:
+        if ingredient not in names and strip_tier(ingredient) not in families:
             warnings.append(f"recipes.csv 第 {i} 行：材料「{ingredient}」不在 items.csv（成本会算不全）")
         if qty is None or qty <= 0:
             errors.append(f"recipes.csv 第 {i} 行：{product} <- {ingredient} 的 qty 非法（{row.get('qty')!r}）")
@@ -162,10 +174,12 @@ def load(config_path: Path):
     for cyc in cycles:
         errors.append("配方存在环路：" + " -> ".join(cyc))
 
-    # 覆盖度提示
+    # 覆盖度提示（同族任一变体有配方即算覆盖，引擎会按族继承）
     crafted = {r["product"] for r in recipes}
+    crafted_fams = {strip_tier(p) for p in crafted}
     for it in items:
-        if it["category"] in {"半成品", "成品"} and it["name"] not in crafted:
+        if it["category"] in {"半成品", "成品"} and it["name"] not in crafted \
+                and strip_tier(it["name"]) not in crafted_fams:
             warnings.append(f"「{it['name']}」是{it['category']}但缺配方（无法计算成本）")
         if it["price"] is None:
             warnings.append(f"「{it['name']}」缺价格")
@@ -304,6 +318,7 @@ def main() -> int:
             "riseRate": float(config.get("rise_rate", 0.35)),
             "defaultRisenGroups": config.get("default_risen_groups", []),
             "presets": config.get("presets", []),
+            "starRates": config.get("star_rates", {"1": 1.0, "2": 1.25, "3": 1.5, "4": 2.0, "5": 2.5}),
             "tierPrefixes": config.get("tier_prefixes", ["普通", "优质", "卓越"]),
         },
         "items": items,

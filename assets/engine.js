@@ -46,6 +46,15 @@
   function createModel(data) {
     var cfg = data.config || {};
     var prefixes = cfg.tierPrefixes && cfg.tierPrefixes.length ? cfg.tierPrefixes : DEFAULT_TIER_PREFIXES;
+    var starRates = cfg.starRates || { 1: 1.0, 2: 1.25, 3: 1.5, 4: 2.0, 5: 2.5 };
+    function rateOf(tier) { return starRates[String(tier || 1)] || starRates[1] || 1; }
+    function tierNumber(name, item) {
+      if (item && item.tier) return item.tier;
+      for (var i = 0; i < prefixes.length; i++) {
+        if (name.indexOf(prefixes[i]) === 0) return i + 1;
+      }
+      return 0;
+    }
     var items = (data.items || []).map(function (it) {
       var tier = Number(it.tier) || 0;
       if (!tier) {
@@ -74,25 +83,64 @@
       usedIn.get(r.ingredient).push(r.product);
     });
 
-    // 原材料分组（供“今日行情”选择）
+    // 原材料分组（供“今日行情”选择）：大类 + 家族两种粒度
     var groups = new Map();
+    var materialFamilies = new Map();
     items.forEach(function (it) {
       if (it.category !== '原材料') return;
       if (!groups.has(it.group)) groups.set(it.group, []);
       groups.get(it.group).push(it);
+      if (!materialFamilies.has(it.family)) materialFamilies.set(it.family, []);
+      materialFamilies.get(it.family).push(it);
     });
+
+    // 同族共用配方：高星变体（优质X）常常没有自己的截图，直接沿用同族配方
+    function recipeFor(name) {
+      var own = recipeOf.get(name);
+      if (own && own.length) return own;
+      var it = byName.get(name);
+      if (!it) return [];
+      var list = byFamily.get(it.family) || [];
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].name === name) continue;
+        var r = recipeOf.get(list[i].name);
+        if (r && r.length) return r;
+      }
+      return [];
+    }
+
+    // 同族里找「有标价」的那一档，用作推导价格的基准
+    function priceSibling(name) {
+      var it = byName.get(name);
+      if (!it) return null;
+      var list = byFamily.get(it.family) || [];
+      var best = null;
+      for (var i = 0; i < list.length; i++) {
+        var sib = list[i];
+        if (sib.price == null) continue;
+        if (!best) { best = sib; continue; }
+        var dNew = Math.abs((sib.tier || 1) - (it.tier || 1));
+        var dOld = Math.abs((best.tier || 1) - (it.tier || 1));
+        if (dNew < dOld) best = sib;
+      }
+      return best;
+    }
 
     var model = {
       items: items,
       byName: byName,
       byFamily: byFamily,
       recipeOf: recipeOf,
+      recipeFor: recipeFor,
+      priceSibling: priceSibling,
+      rateOf: rateOf,
       usedIn: usedIn,
       groups: groups,
+      materialFamilies: materialFamilies,
       prefixList: prefixes,
       config: cfg,
       categoryOf: function (name) { var it = byName.get(name); return it ? it.category : ''; },
-      hasRecipe: function (name) { var r = recipeOf.get(name); return !!r && r.length > 0; }
+      hasRecipe: function (name) { return recipeFor(name).length > 0; }
     };
 
     model.compute = function (opts) { return compute(model, opts || {}); };
@@ -122,22 +170,31 @@
       var it = model.byName.get(name);
       var v = null;
       if (it && it.price != null) {
-        v = it.basis === '涨后' ? it.price / (1 + rate) : it.price;
+        // 「涨后」标价是游戏 ceil(原价×倍率) 显示出来的，反算取 floor 才还原得准
+        v = it.basis === '涨后' ? Math.floor(it.price / (1 + rate)) : it.price;
+      } else if (it) {
+        // 没标价的高星变体：用同族有价的那档按星级倍率推（2★=1.25、3★=1.5…）
+        var sib = model.priceSibling(name);
+        if (sib) {
+          var sibBase = sib.basis === '涨后' ? Math.floor(sib.price / (1 + rate)) : sib.price;
+          var rSelf = model.rateOf(it.tier), rSib = model.rateOf(sib.tier);
+          v = Math.round(sibBase * rSelf / rSib);
+        }
       }
       baseMemo.set(name, v);
       return v;
     }
 
     function resolve(name) {
-      if (!lowestTier) return name;
       var it = model.byName.get(name);
-      if (!it) return name;
-      var fam = model.byFamily.get(it.family);
-      if (!fam || fam.length < 2) return name;
+      // 配方里写的是族名（如「新月薯」），库里只有带星级的全名，按族落到最低星级
+      var fam = model.byFamily.get(it ? it.family : name);
+      if (!fam || !fam.length) return name;
+      if (!lowestTier && it) return name;
       for (var i = 0; i < fam.length; i++) {
         if (fam[i].price != null) return fam[i].name;
       }
-      return name;
+      return fam[0].name;
     }
 
     var risenMemo = new Map();
@@ -148,8 +205,12 @@
       stack.add(name);
       var out = new Set();
       var it = model.byName.get(name);
-      if (it && it.group && risenGroups.has(it.group)) out.add(it.group);
-      var rec = model.recipeOf.get(name) || [];
+      if (it) {
+        // 命中大类（如「奇波素材」用的 group）或具体家族（如「糖心包菜」）都算涨价
+        if (it.group && risenGroups.has(it.group)) out.add(it.group);
+        if (it.family && risenGroups.has(it.family)) out.add(it.family);
+      }
+      var rec = model.recipeFor(name);
       for (var i = 0; i < rec.length; i++) {
         var sub = risenInfo(resolve(rec[i].ingredient), stack);
         if (sub) sub.forEach(function (g) { out.add(g); });
@@ -169,7 +230,7 @@
         return { unit: null, complete: false, cycle: true, parts: [], hasRecipe: model.hasRecipe(name) };
       }
       st.add(name);
-      var rec = model.recipeOf.get(name) || [];
+      var rec = model.recipeFor(name);
       var res;
       if (rec.length) {
         var total = 0, complete = true, missing = [], parts = [];
@@ -201,7 +262,8 @@
         } else {
           var ri = risenInfo(name);
           var mult = (costUplift && ri) ? 1 + rate : 1;
-          res = { unit: b * mult, complete: true, parts: [], hasRecipe: false, risen: ri, base: b, mult: mult };
+          var unit = mult > 1 ? Math.ceil(b * mult) : b;  // 涨价时按游戏显示值（向上取整）
+          res = { unit: unit, complete: true, parts: [], hasRecipe: false, risen: ri, base: b, mult: mult };
         }
       }
       st.delete(name);
@@ -215,7 +277,9 @@
       var ri = risenInfo(name);
       var boosted = sellMode === 'all' ? true : !!ri;
       var mult = boosted ? 1 + rate : 1;
-      return { value: b * mult, base: b, mult: mult, boosted: boosted, risen: ri };
+      // 涨价时游戏显示 ceil(原价×倍率)
+      var value = boosted && mult > 1 ? Math.ceil(b * mult) : b;
+      return { value: value, base: b, mult: mult, boosted: boosted, risen: ri };
     }
 
     var rows = [];
@@ -290,13 +354,12 @@
     var costUplift = opts.costUplift !== false;
 
     function resolve(n) {
-      if (!lowestTier) return n;
       var it = model.byName.get(n);
-      if (!it) return n;
-      var fam = model.byFamily.get(it.family);
-      if (!fam || fam.length < 2) return n;
+      var fam = model.byFamily.get(it ? it.family : n);
+      if (!fam || !fam.length) return n;
+      if (!lowestTier && it) return n;
       for (var i = 0; i < fam.length; i++) if (fam[i].price != null) return fam[i].name;
-      return n;
+      return fam[0].name;
     }
     function basePrice(n) {
       var it = model.byName.get(n);
@@ -309,7 +372,7 @@
       st.add(n);
       var it = model.byName.get(n);
       if (it && it.group && risenGroups.has(it.group)) return true;
-      var rec = model.recipeOf.get(n) || [];
+      var rec = model.recipeFor(n);
       for (var i = 0; i < rec.length; i++) if (isRisen(resolve(rec[i].ingredient), st)) return true;
       return false;
     }
@@ -317,11 +380,12 @@
     var out = new Map();
     (function walk(n, mult, stack) {
       if (stack.has(n) || mult <= 0) return;
-      var rec = model.recipeOf.get(n) || [];
+      var rec = model.recipeFor(n);
       if (!rec.length) {
         var b = basePrice(n);
         var up = costUplift && isRisen(n) ? 1 + rate : 1;
-        var cur = out.get(n) || { name: n, qty: 0, unit: b == null ? null : b * up, risen: isRisen(n) };
+        var unit = b == null ? null : (up > 1 ? Math.ceil(b * up) : b);
+        var cur = out.get(n) || { name: n, qty: 0, unit: unit, risen: isRisen(n) };
         cur.qty += mult;
         out.set(n, cur);
         return;

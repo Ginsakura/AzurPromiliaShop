@@ -23,6 +23,7 @@
 .pill:hover { border-style: solid; border-color: var(--accent); color: var(--accent); background: #fffdf7; }
 .pill small { color: var(--ink-3); margin-left: 4px; font-family: var(--font-num); }
 .pill.warn { border-color: #e0b7a5; color: var(--danger); }
+.pill.more { border-style: dotted; color: var(--accent); background: transparent; }
 
 @media (max-width: 760px) {
   .pending-cols { grid-template-columns: 1fr; gap: 12px; }

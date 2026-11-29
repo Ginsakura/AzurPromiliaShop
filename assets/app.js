@@ -174,28 +174,75 @@
   /* ---------------- 侧栏 ---------------- */
   function buildChips() {
     var box = $('chips');
-    var groups = Array.from(model.groups.keys()).map(function (g) {
-      var items = model.groups.get(g);
-      var affected = 0;
+
+    // 每个材料/大类能影响多少个可核算产物（用递归展开算，一次算完）
+    var famCount = {}, grpCount = {};
+    model.items.forEach(function (p) {
+      if (p.category === '原材料' || !model.hasRecipe(p.name)) return;
+      var fams = {}, grps = {};
       try {
-        var r = model.compute({ rate: 0, sellMode: 'chain', risenGroups: [g], costUplift: false, lowestTier: state.lowestTier });
-        affected = r.rows.filter(function (row) { return !!row.risen; }).length;
-      } catch (e) { affected = 0; }
-      return { name: g, size: items.length, affected: affected };
-    }).sort(function (a, b) { return b.affected - a.affected || a.name.localeCompare(b.name, 'zh'); });
-
-    box.innerHTML = groups.map(function (g) {
-      return '<button type="button" class="chip" data-group="' + esc(g.name) + '" title="' +
-        esc(g.name + ' 类材料 ' + g.size + ' 种，影响 ' + g.affected + ' 个可核算商品') + '">' +
-        '<span class="up">↑</span>' + esc(g.name) +
-        '<span class="cnt">' + (g.affected || '·') + '</span></button>';
-    }).join('');
-
-    box.addEventListener('click', function (e) {
-      var btn = e.target.closest('.chip');
-      if (!btn) return;
-      toggleGroup(btn.dataset.group);
+        model.flatten(p.name, state).forEach(function (f) {
+          var it = model.byName.get(f.name) || {};
+          if (it.family) fams[it.family] = 1;
+          if (it.group) grps[it.group] = 1;
+        });
+      } catch (e) { /* 配方不完整就跳过 */ }
+      Object.keys(fams).forEach(function (k) { famCount[k] = (famCount[k] || 0) + 1; });
+      Object.keys(grps).forEach(function (k) { grpCount[k] = (grpCount[k] || 0) + 1; });
     });
+
+    function chip(name, kind, count) {
+      return '<button type="button" class="chip" data-kind="' + kind + '" data-name="' + esc(name) + '" title="' +
+        esc(name + '：影响 ' + (count || 0) + ' 个可核算产物') + '">' +
+        '<span class="up">↑</span>' + esc(name) +
+        '<span class="cnt">' + (count || '·') + '</span></button>';
+    }
+
+    var fams = Array.from(model.materialFamilies.keys())
+      .map(function (f) { return { name: f, n: famCount[f] || 0 }; })
+      .sort(function (a, b) { return b.n - a.n || a.name.localeCompare(b.name, 'zh'); });
+    var groups = Array.from(model.groups.keys())
+      // 名字本身就是某个材料的，已经在「材料」行里了，不重复出现在大类里
+      .filter(function (g) { return !model.materialFamilies.has(g); })
+      .map(function (g) { return { name: g, n: grpCount[g] || 0 }; })
+      .sort(function (a, b) { return b.n - a.n || a.name.localeCompare(b.name, 'zh'); });
+
+    var FAM_SHOW = state.famShowAll ? fams.length : 14;
+    var famHtml = fams.slice(0, FAM_SHOW).map(function (f) { return chip(f.name, 'family', f.n); }).join('');
+    if (fams.length > FAM_SHOW) {
+      famHtml += '<button type="button" class="chip more" data-more-fam="1">更多材料 ' + (fams.length - FAM_SHOW) + ' …</button>';
+    }
+    var grpHtml = groups.map(function (g) { return chip(g.name, 'group', g.n); }).join('');
+    // 选了但库里没有的名字（比如「奇波素材」这种还没归类的标签）也显示出来，免得以为没生效
+    var known = {};
+    fams.forEach(function (f) { known[f.name] = 1; });
+    groups.forEach(function (g) { known[g.name] = 1; });
+    var ghost = (state.risenGroups || []).filter(function (n) { return !known[n]; })
+      .map(function (n) {
+        return '<button type="button" class="chip on ghost" data-kind="unknown" data-name="' + esc(n) +
+          '" title="库里还没有归到这个名称下的材料"><span class="up">↑</span>' + esc(n) +
+          '<span class="cnt">?</span></button>';
+      }).join('');
+
+    box.innerHTML =
+      '<div class="chip-row"><span class="chip-label">材料</span>' + famHtml + '</div>' +
+      '<div class="chip-row"><span class="chip-label">大类</span>' + grpHtml + '</div>' +
+      (ghost ? '<div class="chip-row"><span class="chip-label">未归类</span>' + ghost + '</div>' : '');
+
+    if (!box.dataset.bound) {
+      box.addEventListener('click', function (e) {
+        var more = e.target.closest('[data-more-fam]');
+        if (more) {
+          state.famShowAll = true;
+          buildChips();
+          return;
+        }
+        var btn = e.target.closest('.chip');
+        if (!btn || btn.classList.contains('more')) return;
+        toggleGroup(btn.dataset.name);
+      });
+      box.dataset.bound = '1';
+    }
     renderPresets();
     syncChips();
   }
@@ -233,7 +280,9 @@
   }
   function syncChips() {
     Array.prototype.forEach.call($('chips').querySelectorAll('.chip'), function (c) {
-      c.classList.toggle('on', state.risenGroups.indexOf(c.dataset.group) >= 0);
+      var n = c.dataset.name;
+      if (!n) return;
+      c.classList.toggle('on', state.risenGroups.indexOf(n) >= 0);
     });
   }
 
@@ -262,6 +311,7 @@
   }
 
   function renderPending() {
+    var CAP = 10;
     var noRecipe = model.items.filter(function (i) {
       return (i.category === '成品' || i.category === '半成品') && !model.hasRecipe(i.name);
     });
@@ -271,14 +321,33 @@
     $('cntNoPrice').textContent = noPrice.length;
     $('pendingNote').textContent = '补完 data/recipes.csv 与 data/items.csv 后重跑 python build.py';
 
-    $('pendingRecipe').innerHTML = noRecipe.map(function (i) {
-      return '<button type="button" class="pill" data-open="' + esc(i.name) + '">' + esc(i.name) +
-        (i.price != null ? '<small>' + Engine.fmt(i.price, 0) + '</small>' : '') + '</button>';
-    }).join('') || '<span class="pending-note">都齐了</span>';
+    function pills(list, cls, withPrice, kind) {
+      var shown = list.slice(0, CAP);
+      var html = shown.map(function (i) {
+        return '<button type="button" class="pill ' + cls + '" data-open="' + esc(i.name) + '">' + esc(i.name) +
+          (withPrice && i.price != null ? '<small>' + Engine.fmt(i.price, 0) + '</small>' : '') + '</button>';
+      }).join('');
+      if (list.length > CAP) {
+        html += '<button type="button" class="pill more" data-more="' + kind + '">还有 ' + (list.length - CAP) + ' 条 …</button>';
+      }
+      return html || '<span class="pending-note">都齐了</span>';
+    }
 
-    $('pendingPrice').innerHTML = noPrice.map(function (i) {
-      return '<button type="button" class="pill warn" data-open="' + esc(i.name) + '">' + esc(i.name) + '</button>';
-    }).join('') || '<span class="pending-note">都齐了</span>';
+    $('pendingRecipe').innerHTML = pills(noRecipe, '', true, 'recipe');
+    $('pendingPrice').innerHTML = pills(noPrice, 'warn', false, 'price');
+  }
+
+  function expandPending(kind) {
+    var list = model.items.filter(function (i) {
+      return kind === 'recipe'
+        ? ((i.category === '成品' || i.category === '半成品') && !model.hasRecipe(i.name))
+        : i.price == null;
+    });
+    var box = kind === 'recipe' ? $('pendingRecipe') : $('pendingPrice');
+    box.innerHTML = list.map(function (i) {
+      return '<button type="button" class="pill' + (kind === 'price' ? ' warn' : '') + '" data-open="' + esc(i.name) + '">' +
+        esc(i.name) + (kind === 'recipe' && i.price != null ? '<small>' + Engine.fmt(i.price, 0) + '</small>' : '') + '</button>';
+    }).join('');
   }
 
   /* ---------------- 主渲染 ---------------- */
@@ -430,6 +499,8 @@
     var pendingBox = document.querySelector('.pending');
     if (pendingBox) {
       pendingBox.addEventListener('click', function (e) {
+        var more = e.target.closest('[data-more]');
+        if (more) { expandPending(more.dataset.more); return; }
         var btn = e.target.closest('[data-open]');
         if (btn) openItem(btn.dataset.open, true);
       });
@@ -602,3 +673,4 @@
 
   boot();
 })();
+

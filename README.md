@@ -40,24 +40,53 @@ tools/probe.js        在页面里跑一段 JS 并截图：node tools/probe.js "
 screenshots/      原始游戏截图（解析来源）
 ```
 
-## 截图解析工具（P0：文字层）
+## 截图解析工具
 
-把截图丢进 `screenshots/`，跑一次就能拿到结构化数据：
+把截图丢进 `screenshots/`（可以带子文件夹），三步走：
 
 ```bat
-parse_shots.bat
-:: 等价于
-.venv\Scripts\python.exe tools\shot_parse.py screenshots\*.png --compare --csv tools\out\bag_draft.csv
+:: 1) 解析：背包卡片 -> 名称/数量/价格/35%徽标
+.venv\Scripts\python.exe tools\shot_parse.py screenshots\tempdir --csv tools\out\draft.csv
+:: 2) 入库：按 ×1.35 关系把涨后价折回原价，只报告冲突不擅自覆盖
+.venv\Scripts\python.exe tools\merge_items.py tools\out\draft.csv            # 先看报告
+.venv\Scripts\python.exe tools\merge_items.py tools\out\draft.csv --apply    # 真写（自动备份）
+:: 3) 重建
+python build.py
 ```
 
-- **能自动拿到的**：物品名、数量、价格、`35%` 徽标有无、配方屏的产物名 / 售价 / 每条材料「拥有/需求」
-- **识别思路**：以卡片右上角「数量N」为锚点切格（不同分辨率都适用），名字取锚点下 ~15px 的 CJK 文本，价格取下 ~80px 的纯数字
-- **实测**：3 张背包图 29 条，26 条与 `items.csv` 完全一致、0 条冲突；3 条因**图片底部被裁**读不到价格，脚本会明确报「没读到价格」而不是瞎猜
-- **还没做的（P1）**：配方屏材料名。那里只有图标没有文字，要靠图标模板库（用背包图自举：图标+名字同框 → 自动入库），再用模板匹配反查
+- **能自动拿到的**：物品名、数量、价格、`↑XX%` 徽标、配方屏的产物名 / 售价 / 每条材料「拥有/需求」
+- **切卡片**：以右上角「数量N」为锚点，行距自适应（同一张图缩到 60% 或放到 130% 都能 10/10 切对）
+- **价格兜底**：整图 OCR 漏掉个位数价格时，单独裁价格区放大 3 倍再认
+- **徽标**：绿章 + 白字 + 模板匹配三条件；读到百分比才算「有」，读不出记 `?` 交人工，绝不猜
+- **取整规律**：游戏显示价 = `ceil(原价 × 倍率)`，所以反算用 `floor(标价 ÷ 倍率)`；引擎已按此实现
+- **实测**：19 张裁切截图 → 123 条观测 → 93 个新物品入库，12 条把「涨后价」修正成原价，0 冲突
 
-环境：`.venv`（`requirements-tools.txt`，RapidOCR + OpenCV）。临时试验脚本见 `tools/icon_probe.py`（多尺度模板匹配）、`tools/ocr_probe.py`（纯 OCR 看文本）。
+环境：`.venv`（`requirements-tools.txt`，RapidOCR + OpenCV）。辅助脚本：`tools/ocr_probe.py`（纯 OCR 看文本）、`tools/icon_probe.py`（多尺度模板匹配）、`tools/make_badge_template.py`（重做徽标模板）。
+
+## 配方识别（模板库）
+
+材料图标是固定贴图，配方屏之间背景一致，所以**同屏模板匹配**是可靠路线：
+
+`at
+.venv\Scripts\python.exe tools\cluster_icons.py screenshots\tempdir-link   :: 聚类出模板
+:: 人工把 data/templates/materials/<编号>_<名称>.png 改成真名（一次即可）
+.venv\Scripts\python.exe tools\sync_labels.py                               :: 以文件名为准同步 CSV
+.venv\Scripts\python.exe tools\parse_recipes.py screenshots\tempdir-link --csv tools\out\recipes_all.csv
+.venv\Scripts\python.exe tools\finalize_recipes.py tools\out\recipes_all.csv --apply
+.venv\Scripts\python.exe tools\add_products.py tools\out\recipes_all.csv --apply   :: 补物品库里没有的产物
+python build.py
+`
+
+实测：71 张配方屏 / 149 条材料，**全部 149 条被模板认出**（阈值 0.80、与次选差距 0.06）。
+
+注意：一张配方屏最多 4 条材料，而且是**斜向铺开**的（可能排到画面右侧），所以取计数标签时
+只按「售价行下方」过滤、不限制左右；中间还踩过坑——按 x < 50% 过滤会漏掉右边 1~2 条。
+用旧的「拥有数量反查」做交叉验证只有 27% 一致——反过来证明数量会过期、贴图才可靠。
+
+已接的坑和未做的见 TODO.md（星级价格、index 箭头、缺价材料等）。
 
 ## 页面里能干什么
+
 
 - **左侧**：调倍率（默认 +35%）、切「全部加成 / 仅涨价链」、开关「成本按涨后价」「食材最低星级」；点材料芯片 = 选今天涨价的材料；「今日行情 / 明日预告」一键套用 `config.json` 里的预设。
 - **中间**：按利润比排名的商品表，直接列出**所需原料**（涨价的材料标 ↑ 橙色），点原料芯片可反查它被谁用到。
@@ -101,6 +130,28 @@ python build.py --check   # 只校验：重名、引用了不存在的材料、�
 ```
 
 ---
+
+## 涨价箭头（index）
+
+每个工位的 index*.png 是产物清单，卡片右上角的**亮绿色箭头 = 当前涨价**。
+`tools/parse_index.py` 会自动识别（按列/行网格逐格 OCR 名字 + 统计绿像素），
+命中的产物若价格来自制作界面，就按 `floor(价/1.35)` 折回原价。
+
+实测 8 个 index 页：cooking-blue 7 个、green 5 个、purple 2 个、worktable 1 个，其余 0；
+折回 4 条（丰获恩典 900→666、谷仓满溢 405→300、优质大块头炭烤肉 94→69、优质蜜汁新月薯 127→94）。
+
+现在 `data/items.csv` 里 147 条全部是**原价**（`price_basis=原价`），涨后价只在计算时按倍率临时生成。
+
+## 星级与分类
+
+- **星级倍率**（`data/star_rates.json`）：1★×1.0、2★×1.25、3★×1.5、4★×2.0、5★×2.5
+  （1–3★ 来自商店页，4–5★ 来自两个成品的 5 档样本）。同族只有某档有标价时，
+  其余档按倍率推导，引擎里做的。
+- **同族共用配方**：`优质友爱团子` 没有自己的截图，但配方与 `普通友爱团子` 相同，
+  引擎会自动继承（`recipeFor()`）。
+- **分类按角色定**（`tools/normalize_items.py`）：既当产物又当材料 → 半成品；
+  只当产物 → 成品；只当材料 → 原材料；两者都不是且价格 ≤2 → 原材料。
+- **工位分组**：产物按截图所在目录打上 `烹饪 / 纺织 / 制革 / 手工 / 磨坊 / 熔炉`。
 
 ## 页面上的计算口径
 
@@ -149,3 +200,9 @@ python -c "import sqlite3;c=sqlite3.connect('shop.db');print(*c.execute('select 
 ```
 http://127.0.0.1:8765/api/sql?q=SELECT%20*%20FROM%20v_recipe
 ```
+
+
+
+
+
+

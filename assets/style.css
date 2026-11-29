@@ -169,6 +169,14 @@ input[type="range"]::-moz-range-thumb {
 
 /* chips */
 .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 4px; }
+.chip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.chip-row:last-child { margin-bottom: 0; }
+.chip-label {
+  flex: none; font-size: 10.5px; letter-spacing: .08em; color: var(--ink-3);
+  border-left: 2px solid var(--line-2); padding-left: 6px; margin-right: 2px;
+}
+.chip.more { border-style: dotted; color: var(--ink-3); background: transparent; }
+.chip.ghost { border-style: dashed; opacity: .75; }
 .chip {
   display: inline-flex; align-items: center; gap: 6px;
   border: 1px solid var(--line-2); background: #fffdf7; color: var(--ink-2);
