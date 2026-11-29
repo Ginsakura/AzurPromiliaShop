@@ -5,7 +5,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   return {
   "meta": {
-    "builtAt": "2026-11-29 15:05",
+    "builtAt": "2026-11-29 15:11",
     "source": "data/items.csv + data/recipes.csv",
     "itemCount": 148,
     "recipeCount": 148,
