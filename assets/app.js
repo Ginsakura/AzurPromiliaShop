@@ -34,7 +34,11 @@
   };
   var ratioText = function (v) { return v == null ? '—' : Engine.fmt(v, 2) + '×'; };
   var pct = function (v) { return v == null ? '—' : Engine.fmt(v * 100, 0) + '%'; };
-  var tierStars = function (t) { return t ? '★'.repeat(Math.min(t, 5)) : ''; };
+  // 0 档 = 没有星级，用 ☆ 表示；1–5 档按星级重复 ★
+  var tierStars = function (t) {
+    var n = Number(t) || 0;
+    return n > 0 ? '★'.repeat(Math.min(n, 5)) : '☆';
+  };
 
   function loadState() {
     var base = {
@@ -48,7 +52,7 @@
       dir: 'desc',
       search: '',
       sources: '*',        // '*' = 全部；否则是选中的制造源数组
-      cookStars: '*'       // '*' = 全部；否则是选中的烹饪星级数组
+      starSel: '*'         // '*' = 全部；否则是选中的星级数组（0 = 没有星级）
     };
     try {
       var saved = JSON.parse(localStorage.getItem(STORE) || 'null');
@@ -56,10 +60,12 @@
         Object.keys(base).forEach(function (k) {
           if (saved[k] !== undefined && saved[k] !== null) base[k] = saved[k];
         });
+        // 旧版本的键叫 cookStars，语义就是「星级选择」，读到就迁到 starSel
+        if (saved.starSel === undefined && saved.cookStars !== undefined) base.starSel = saved.cookStars;
       }
     } catch (e) { /* 忽略损坏的本地状态 */ }
     if (base.sources !== '*' && !Array.isArray(base.sources)) base.sources = '*';
-    if (base.cookStars !== '*' && !Array.isArray(base.cookStars)) base.cookStars = '*';
+    if (base.starSel !== '*' && (!Array.isArray(base.starSel) || !base.starSel.length)) base.starSel = '*';
     return base;
   }
   function saveState() {
@@ -72,6 +78,7 @@
     model = Engine.createModel(DATA);
     cfg = DATA.config || {};
     state = loadState();
+    saveState();   // 旧键 cookStars 已在 loadState 里迁到 starSel，这里立刻写回，避免每次加载重迁
 
     $('pageTitle').textContent = cfg.title || '集市利润台';
     $('pageSubtitle').textContent = cfg.subtitle || '售价 / 成本 实时比值';
@@ -380,10 +387,11 @@
     });
   }
 
-  /* ---------------- 制造源 / 烹饪星级筛选 ---------------- */
+  /* ---------------- 制造源 / 星级筛选 ---------------- */
   var SRC_ORDER = ['烹饪', '手工', '磨坊', '纺织', '制革', '熔炉'];
 
   // 制造源 = 成品/半成品身上的工位分组；带配方但分类不是产物的（坚岩砖）归到「其他」
+  // 星级 = 商品自己的 tier；tier 0 是独立一档（☆），与制造源正交
   var OTHER_SRC = '其他';
   function stationList(res) {
     var seen = {}, out = [];
@@ -413,7 +421,7 @@
     if (r.category === '成品' || r.category === '半成品') return g || '未分类';
     return OTHER_SRC;
   }
-  var STAR_LEVELS = [1, 2, 3, 4, 5];
+  var STAR_LEVELS = [0, 1, 2, 3, 4, 5];   // 0 = 没有星级（☆），与 ★–★★★★★ 并列成档
   function selOn(sel, v) { return sel === '*' || sel.indexOf(v) >= 0; }
   // 全选时点某个 = 只看它；再点一下 = 取消，取消到空就回到全选
   function pickSel(key, v, universe) {
@@ -429,18 +437,14 @@
     state[key] = cur.length === universe.length ? '*' : cur;
   }
   function srcOn(g) { return selOn(state.sources, g); }
-  // 没有星级的菜不参与星级筛选
-  function starOn(t) { return !t || selOn(state.cookStars, t); }
+  // 星级是商品属性，对所有制造源生效；「没有星级」是独立一档（0），不再默认放行
+  function starOn(t) { return selOn(state.starSel, Number(t) || 0); }
 
   function renderFilters(res) {
     var base = preFilter(res);
     var opts = sourceOptions(res);
-    // 各芯片上的数字：只排除「制造源」这一维，星级筛选照常算进去
-    var passCook = function (r) {
-      var s = sourceOf(r);
-      return !(s === '烹饪' && !starOn(r.tier));
-    };
-    var visible = base.filter(passCook);
+    // 制造源芯片的数字：只排除「制造源」这一维，星级筛选照常算进去
+    var visible = base.filter(function (r) { return starOn(r.tier); });
     var cnt = {};
     visible.forEach(function (r) {
       var s = sourceOf(r);
@@ -456,20 +460,23 @@
           esc(g) + '<span class="cnt">' + (cnt[g] || 0) + '</span></button>';
       }).join('');
 
-    var cookOn = srcOn('烹饪');
-    $('starRow').hidden = !cookOn;
-    if (!cookOn) return;
-
-    var cookRows = base.filter(function (r) { return sourceOf(r) === '烹饪'; });
+    // 星级芯片：常显。数字只排除「星级」这一维，即在已选制造源范围内统计，
+    // 这样六档相加 = 芯片「全部」= 当前条件下的表格行数。
+    var inSource = base.filter(function (r) { return srcOn(sourceOf(r)); });
     var sc = {};
-    cookRows.forEach(function (r) { if (r.tier) sc[r.tier] = (sc[r.tier] || 0) + 1; });
+    inSource.forEach(function (r) {
+      var n = Number(r.tier) || 0;
+      sc[n] = (sc[n] || 0) + 1;
+    });
 
+    $('starRow').hidden = false;
     $('starChips').innerHTML =
-      '<button type="button" class="fchip' + (state.cookStars === '*' ? ' on' : '') + '" data-star="*"' +
-      ' title="恢复成全部星级">全部<span class="cnt">' + cookRows.length + '</span></button>' +
+      '<button type="button" class="fchip' + (state.starSel === '*' ? ' on' : '') + '" data-star="*"' +
+      ' title="恢复成全部星级">全部<span class="cnt">' + inSource.length + '</span></button>' +
       STAR_LEVELS.map(function (n) {
-        return '<button type="button" class="fchip stars' + (selOn(state.cookStars, n) ? ' on' : '') +
-          (sc[n] ? '' : ' zero') + '" data-star="' + n + '" title="' + n + '★：' + (sc[n] || 0) + ' 个">' +
+        var tip = (n === 0 ? '无星级：' : n + '★：') + (sc[n] || 0) + ' 个';
+        return '<button type="button" class="fchip stars' + (selOn(state.starSel, n) ? ' on' : '') +
+          (sc[n] ? '' : ' zero') + '" data-star="' + n + '" title="' + tip + '">' +
           tierStars(n) + '<span class="cnt">' + (sc[n] || 0) + '</span></button>';
       }).join('');
   }
@@ -482,8 +489,9 @@
         if (btn.dataset.src === '*') state.sources = '*';
         else pickSel('sources', btn.dataset.src, sourceOptions(last));
       } else if (btn.dataset.star !== undefined) {
-        if (btn.dataset.star === '*') state.cookStars = '*';
-        else pickSel('cookStars', Number(btn.dataset.star), STAR_LEVELS);
+        // 0 是合法档位（没有星级），解析时不能用 falsy 兜底
+        if (btn.dataset.star === '*') state.starSel = '*';
+        else pickSel('starSel', Number(btn.dataset.star), STAR_LEVELS);
       } else {
         return;
       }
@@ -526,9 +534,8 @@
 
   function filtered(res) {
     var rows = preFilter(res).filter(function (r) {
-      var s = sourceOf(r);
-      if (!srcOn(s)) return false;
-      if (s === '烹饪' && !starOn(r.tier)) return false;
+      if (!srcOn(sourceOf(r))) return false;
+      if (!starOn(r.tier)) return false;
       return true;
     });
 
@@ -673,7 +680,7 @@
     $('dMeta').innerHTML = [
       '<span class="tag">' + esc(item.category) + '</span>',
       item.group ? '<span class="tag ' + (state.risenGroups.indexOf(item.group) >= 0 ? 'risen' : 'muted') + '">' + esc(item.group) + '</span>' : '',
-      item.tier ? '<span class="tag muted">' + tierStars(item.tier) + '</span>' : '',
+      '<span class="tag muted">' + (item.tier > 0 ? tierStars(item.tier) : '☆ 无星级') + '</span>',
       item.confidence === '低' ? '<span class="tag warn">待确认</span>' : '',
       item.source ? '<span class="tag muted">' + esc(item.source) + '</span>' : ''
     ].join('');
@@ -730,10 +737,12 @@
       var tiers = [1, 2, 3, 4, 5].map(function (t) {
         return { t: t, rate: model.rateFor(fam, t), price: Math.round(baseSell * model.rateFor(fam, t)) };
       });
-      html += '<div class="block-title">星级推算 <span class="tag muted">1★ 实测 × 倍率</span></div>' +
+      html += (item.tier > 0 ? '' :
+          '<div class="note-box" style="font-size:12px"><b>无星级</b>：这件商品没有星级，下表按它记录的底价当作 1★ 起点推算。</div>') +
+        '<div class="block-title">星级推算 <span class="tag muted">' + (item.tier > 0 ? '1★ 实测 × 倍率' : '从底价推算') + '</span></div>' +
         '<table class="recipe-table"><thead><tr><th>星级</th><th class="r">倍率</th><th class="r">推算售价</th></tr></thead><tbody>' +
         tiers.map(function (x) {
-          var own = x.t === (item.tier || 1);
+          var own = item.tier > 0 && x.t === item.tier;
           return '<tr><td>' + (tierStars(x.t) || '—') + (own ? ' <span class="tag">当前</span>' : '') + '</td>' +
             '<td class="r num">×' + Engine.fmt(x.rate, 2) + '</td>' +
             '<td class="r num">' + money(x.t === 1 ? baseSell : x.price) + '</td></tr>';

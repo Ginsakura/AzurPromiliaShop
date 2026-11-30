@@ -117,16 +117,16 @@
       </select>
     </div>
 
-    <!-- 制造源 / 烹饪星级筛选 -->
+    <!-- 制造源 / 星级筛选 -->
     <div class="filterbar" id="filterbar">
       <div class="filter-row" id="srcRow">
         <span class="filter-label">制造源</span>
         <div class="fchips" id="srcChips"></div>
       </div>
-      <div class="filter-row" id="starRow" hidden>
-        <span class="filter-label">烹饪星级</span>
+      <div class="filter-row" id="starRow">
+        <span class="filter-label">星级</span>
         <div class="fchips" id="starChips"></div>
-        <span class="filter-hint">无星级的菜不受影响</span>
+        <span class="filter-hint">☆ = 没有星级（手工／纺织／制革／熔炉制品、盐、部分特调菜）</span>
       </div>
     </div>
 
@@ -201,7 +201,7 @@
       <li><b>售价加成</b>：「全部商品 +35%」= 所有成品都按涨价价出手；「仅涨价链 +35%」= 只有配方里（直接或间接）用到所选涨价材料的商品才加成。</li>
       <li><b>食材星级</b>：同一食材的普通 / 优质 / 卓越视为可互换，默认取有价的最低星。产物售价仍按各自档位记录。</li>
       <li><b>利润比</b> = 售价 ÷ 成本；毛利 = 售价 − 成本；毛利率 = 毛利 ÷ 售价。成本算不全的商品不参与排名（显示为 —）。</li>
-      <li><b>制造源 / 烹饪星级</b>：只决定「看哪些商品」，不影响任何数字。点某个工位 = 只看它，再点一下取消；「全部」恢复全选，可以多选。星级只作用于烹饪，没标星级的菜（如金红蜜语）不受影响。</li>
+      <li><b>制造源 / 星级</b>：只决定「看哪些商品」，不影响任何数字。点某个工位 = 只看它，再点一下取消；「全部」恢复全选，可以多选。星级对所有工位生效：★～★★★★★ 只出对应档位，<b>☆</b> 是单独一档「没有星级」（手工／纺织／制革／熔炉制品、盐、部分特调菜）。</li>
     </ul>
     <p style="color:var(--ink-3);font-size:12px">提示：页面上的选择会记在浏览器本地，下次打开还在。</p>
     <div class="close-row"><button class="btn primary" id="guideClose" type="button">知道了</button></div>

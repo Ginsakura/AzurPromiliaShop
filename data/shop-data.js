@@ -5,9 +5,9 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   return {
   "meta": {
-    "builtAt": "2026-11-29 17:44",
+    "builtAt": "2026-11-29 23:23",
     "source": "data/items.csv + data/recipes.csv",
-    "itemCount": 185,
+    "itemCount": 186,
     "recipeCount": 153,
     "warnings": []
   },
@@ -1461,7 +1461,7 @@
       "category": "成品",
       "tier": 1,
       "group": "烹饪",
-      "price": 473,
+      "price": 350,
       "basis": "原价",
       "confidence": "中",
       "source": "tempdir",
@@ -1765,7 +1765,7 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "note": "原价",
       "icon": "data/avatars/云棉布.png"
     },
     {
@@ -1778,7 +1778,7 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "note": "原价",
       "icon": "data/avatars/凝质晶球.png"
     },
     {
@@ -1791,7 +1791,7 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "note": "原价",
       "icon": "data/avatars/密文环饰.png"
     },
     {
@@ -1804,7 +1804,7 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "note": "原价",
       "icon": "data/avatars/斑斓羽冠.png"
     },
     {
@@ -1830,7 +1830,7 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "note": "原价",
       "icon": "data/avatars/普通南瓜杰克蛋糕.png"
     },
     {
@@ -1843,7 +1843,7 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "note": "原价",
       "icon": "data/avatars/普通双色派派糖.png"
     },
     {
@@ -1856,7 +1856,7 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "note": "原价",
       "icon": "data/avatars/普通圆滚滚南瓜包.png"
     },
     {
@@ -1864,12 +1864,12 @@
       "category": "成品",
       "tier": 1,
       "group": "烹饪",
-      "price": 1317,
+      "price": 975,
       "basis": "原价",
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "note": "原价",
       "icon": "data/avatars/普通珍珠薯泥.png"
     },
     {
@@ -1882,7 +1882,7 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "note": "原价",
       "icon": "data/avatars/普通秋日田园派.png"
     },
     {
@@ -1908,7 +1908,7 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "note": "原价",
       "icon": "data/avatars/浮音风铃.png"
     },
     {
@@ -1934,7 +1934,7 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "note": "原价",
       "icon": "data/avatars/软绒围巾.png"
     },
     {
@@ -1947,7 +1947,7 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "note": "原价",
       "icon": "data/avatars/轻羽冠.png"
     },
     {
@@ -1960,7 +1960,7 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "note": "原价",
       "icon": "data/avatars/迷你狼神石俑.png"
     },
     {
@@ -1973,7 +1973,7 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "note": "原价",
       "icon": "data/avatars/雕花首饰盒.png"
     },
     {
@@ -1986,7 +1986,7 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对；94 为涨后价，index 箭头确认",
+      "note": "",
       "icon": "data/avatars/优质大块头炭烤肉.png"
     },
     {
@@ -2012,7 +2012,7 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "note": "原价",
       "icon": "data/avatars/普通浓郁茄汁烩面.png"
     },
     {
@@ -2025,7 +2025,7 @@
       "confidence": "中",
       "source": "rec_screen",
       "alias": [],
-      "note": "售价取自制作界面，可能含 35%，待 index 箭头核对",
+      "note": "原价",
       "icon": "data/avatars/普通金麦面包.png"
     },
     {
@@ -2313,6 +2313,19 @@
       "alias": [],
       "note": "磨坊星级变体；店内价即原价",
       "icon": "data/avatars/优质金麦面粉.png"
+    },
+    {
+      "name": "卓越新月薯泥",
+      "category": "半成品",
+      "tier": 3,
+      "group": "磨坊",
+      "price": 54,
+      "basis": "原价",
+      "confidence": "高",
+      "source": "live",
+      "alias": [],
+      "note": "磨坊星级变体；店内价含新月薯涨价，已折回原价",
+      "icon": "data/avatars/优质新月薯泥.png"
     },
     {
       "name": "卓越派派粉",
