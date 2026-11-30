@@ -35,14 +35,14 @@ near(r.sell, Math.ceil(88 * 1.35), 0.001, '全部加成售价=ceil(88×1.35)=119
 near(r.ratio, 119 / 15, 0.001, '利润比=7.93');
 
 console.log('== 木涨价 ==');
-const c2 = model.compute({ rate: 0.35, sellMode: 'all', risenGroups: ['木'], costUplift: true, lowestTier: true });
+const c2 = model.compute({ rate: 0.35, sellMode: 'all', risenGroups: ['木材'], costUplift: true, lowestTier: true });
 r = c2.rows.find((x) => x.name === '苗鸡木雕');
 near(r.cost, 5 * 3 * Math.ceil(1 * 1.35), 0.001, '木涨价后成本=5×3×ceil(1×1.35)=30');
 near(r.sell, 119, 0.001, '售价仍是 119');
-ok(Array.isArray(r.risen) && r.risen.includes('木'), '苗鸡木雕在木涨价链上');
+ok(Array.isArray(r.risen) && r.risen.includes('木材'), '苗鸡木雕在木材涨价链上');
 
 console.log('== 只在链上加成 ==');
-const c3 = model.compute({ rate: 0.35, sellMode: 'chain', risenGroups: ['木'] });
+const c3 = model.compute({ rate: 0.35, sellMode: 'chain', risenGroups: ['木材'] });
 near(c3.rows.find((x) => x.name === '苗鸡木雕').sell, 119, 0.001, '链上 -> 119');
 const c4 = model.compute({ rate: 0.35, sellMode: 'chain', risenGroups: [] });
 near(c4.rows.find((x) => x.name === '苗鸡木雕').sell, 88, 0.001, '不在链上 -> 原价 88');
@@ -61,10 +61,28 @@ near(c5.basePrice('普通脆心红萝'), 6, 0.001, '取最低档 6');
 const c6 = model.compute({ rate: 0.35, lowestTier: false });
 ok(c6.basePrice('普通脆心红萝') === 6, '关闭时仍按普通档（因为配方里就写的普通档）');
 
+console.log('== 同星级取料 ==');
+// 臻品金麦面粉 = 普通金麦×3；同星级取料时 N★ 商品按 N★ 原料计价（缺档回落到不高于它的最高档）
+const s1 = model.compute({ rate: 0.35, risenGroups: [], costUplift: true, lowestTier: true, sameTierCost: true });
+const s2 = model.compute({ rate: 0.35, risenGroups: [], costUplift: true, lowestTier: true, sameTierCost: false });
+const t5 = (c) => c.rows.find((x) => x.name === '臻品金麦面粉');
+near(t5(s1).cost, 12, 0.001, '臻品金麦面粉 5★ 按同星级取料成本 12');
+near(t5(s2).cost, 6, 0.001, '关掉同星级取料后成本 6');
+const t2 = (c, n) => c.rows.find((x) => x.name === n);
+near(t2(s1, '优质金麦面粉').cost, 9, 0.001, '优质金麦面粉 2★ 成本 9');
+const sg = model.compute({ rate: 0.35, risenGroups: [], costUplift: true, lowestTier: false, sameTierCost: true });
+near(t2(sg, '臻品金麦面粉').cost, 6, 0.001, '关掉最低星级后同星级取料自动失效');
+ok(t5(s1).costComplete && t2(s1, '卓越玉米粉').cost === 18, '卓越玉米粉 3★ 成本 18');
+
 console.log('== flatten ==');
-const flat = Engine.flatten(model, '苗鸡木雕', { rate: 0.35, risenGroups: ['木'], costUplift: true });
+const flat = Engine.flatten(model, '苗鸡木雕', { rate: 0.35, risenGroups: ['木材'], costUplift: true });
 ok(flat.length === 1 && flat[0].name === '软木', '摊到原材料=软木');
 near(flat[0].qty, 15, 0.001, '每件需软木 15');
+const flatSame = Engine.flatten(model, '臻品金麦面粉', { rate: 0.35, risenGroups: [], costUplift: true, lowestTier: true, sameTierCost: true });
+ok(flatSame.length === 1 && flatSame[0].name === '卓越金麦', '同星级摊料=卓越金麦');
+near(flatSame[0].subtotal, 12, 0.001, '同星级摊料小计 12');
+const flatLow = Engine.flatten(model, '臻品金麦面粉', { rate: 0.35, risenGroups: [], costUplift: true, lowestTier: true, sameTierCost: false });
+ok(flatLow.length === 1 && flatLow[0].name === '普通金麦', '关掉后摊料=普通金麦');
 
 console.log('== 反查 ==');
 ok(Engine.consumersOf(model, '软木板', false).some((x) => x.product === '苗鸡木雕'), '软木板 -> 苗鸡木雕');

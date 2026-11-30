@@ -187,6 +187,7 @@
         sellMode: 'all',
         costUplift: true,
         lowestTier: true,
+        sameTierCost: true,
         risenGroups: (cfg.defaultRisenGroups || []).slice()
       };
     };
@@ -198,6 +199,8 @@
     var sellMode = opts.sellMode || 'all';           // 'all' | 'chain'
     var costUplift = opts.costUplift !== false;
     var lowestTier = opts.lowestTier !== false;
+    // 同星级成本：N★ 商品按 N★ 原料计价（缺档回落到不高于它的最高档）
+    var sameTierCost = opts.sameTierCost !== false;
     var risenGroups = new Set(opts.risenGroups || []);
 
     var baseMemo = new Map();
@@ -232,6 +235,25 @@
         if (fam[i].price != null) return fam[i].name;
       }
       return fam[0].name;
+    }
+
+    // 同星级取料：优先正好 T★，没有就取不高于 T 的最高档，再没有就取最低有价档
+    function pickTier(name, tier) {
+      if (!sameTierCost || !lowestTier || !tier || tier <= 1) return resolve(name);
+      var it = model.byName.get(name);
+      var fam = model.byFamily.get(it ? it.family : name);
+      if (!fam || !fam.length) return name;
+      var lower = null, higher = null;
+      for (var i = 0; i < fam.length; i++) {
+        if (fam[i].price == null) continue;
+        var t = fam[i].tier;
+        if (t === tier) return fam[i].name;
+        if (t < tier && (!lower || t > lower.tier)) lower = fam[i];
+        if (t > tier && (!higher || t < higher.tier)) higher = fam[i];
+      }
+      if (lower) return lower.name;
+      if (higher) return higher.name;
+      return resolve(name);
     }
 
     var risenMemo = new Map();
@@ -274,8 +296,9 @@
       var res;
       if (rec.length && !isRaw) {
         var total = 0, complete = true, missing = [], parts = [];
+        var ownTier = it && it.tier ? it.tier : 0;
         for (var i = 0; i < rec.length; i++) {
-          var ing = resolve(rec[i].ingredient);
+          var ing = pickTier(rec[i].ingredient, ownTier);
           var sub = unitCost(ing, st);
           var unit = sub.unit;
           var subtotal = unit == null ? null : unit * rec[i].qty;
@@ -335,8 +358,10 @@
       rows.push({
         name: it.name,
         category: it.category,
+        kind: it.kind || '',
         tier: it.tier,
         group: it.group,
+        station: it.station || '',
         confidence: it.confidence,
         source: it.source,
         note: it.note,
@@ -379,6 +404,7 @@
       sellMode: sellMode,
       costUplift: costUplift,
       lowestTier: lowestTier,
+      sameTierCost: sameTierCost,
       risenGroups: Array.from(risenGroups),
       basePrice: basePrice,
       risenInfo: function (n) { return risenInfo(n); },
@@ -391,6 +417,7 @@
   function flatten(model, name, opts) {
     var rate = typeof opts.rate === 'number' ? opts.rate : 0.35;
     var lowestTier = opts.lowestTier !== false;
+    var sameTierCost = opts.sameTierCost !== false;
     var risenGroups = new Set(opts.risenGroups || []);
     var costUplift = opts.costUplift !== false;
 
@@ -401,6 +428,24 @@
       if (!lowestTier && it) return n;
       for (var i = 0; i < fam.length; i++) if (fam[i].price != null) return fam[i].name;
       return fam[0].name;
+    }
+    // 与成本口径一致：摊料时也按「产物星级」取同档原料
+    function pickTier(n, tier) {
+      if (!sameTierCost || !lowestTier || !tier || tier <= 1) return resolve(n);
+      var it = model.byName.get(n);
+      var fam = model.byFamily.get(it ? it.family : n);
+      if (!fam || !fam.length) return n;
+      var lower = null, higher = null;
+      for (var i = 0; i < fam.length; i++) {
+        if (fam[i].price == null) continue;
+        var t = fam[i].tier;
+        if (t === tier) return fam[i].name;
+        if (t < tier && (!lower || t > lower.tier)) lower = fam[i];
+        if (t > tier && (!higher || t < higher.tier)) higher = fam[i];
+      }
+      if (lower) return lower.name;
+      if (higher) return higher.name;
+      return resolve(n);
     }
     function basePrice(n) {
       var it = model.byName.get(n);
@@ -419,7 +464,8 @@
     }
 
     var out = new Map();
-    (function walk(n, mult, stack) {
+    var rootTier = (model.byName.get(name) || {}).tier || 0;
+    (function walk(n, mult, stack, tier) {
       if (stack.has(n) || mult <= 0) return;
       var rec = model.recipeFor(n);
       if (!rec.length) {
@@ -432,8 +478,8 @@
         return;
       }
       var next = new Set(stack); next.add(n);
-      rec.forEach(function (r) { walk(resolve(r.ingredient), mult * r.qty, next); });
-    })(name, 1, new Set());
+      rec.forEach(function (r) { walk(pickTier(r.ingredient, tier), mult * r.qty, next, tier); });
+    })(name, 1, new Set(), rootTier);
 
     return Array.from(out.values())
       .map(function (r) {

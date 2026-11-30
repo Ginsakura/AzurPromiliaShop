@@ -46,13 +46,15 @@
       sellMode: 'all',
       costUplift: true,
       lowestTier: true,
+      sameTierCost: true,
       risenGroups: (cfg.defaultRisenGroups || []).slice(),
       cat: 'all',
       sort: 'ratio',
       dir: 'desc',
       search: '',
       sources: '*',        // '*' = 全部；否则是选中的制造源数组
-      starSel: '*'         // '*' = 全部；否则是选中的星级数组（0 = 没有星级）
+      starSel: '*',        // '*' = 全部；否则是选中的星级数组（0 = 没有星级）
+      presets: null        // null = 用 config.json 的默认预设；数组 = 用户自己存过的
     };
     try {
       var saved = JSON.parse(localStorage.getItem(STORE) || 'null');
@@ -66,6 +68,7 @@
     } catch (e) { /* 忽略损坏的本地状态 */ }
     if (base.sources !== '*' && !Array.isArray(base.sources)) base.sources = '*';
     if (base.starSel !== '*' && (!Array.isArray(base.starSel) || !base.starSel.length)) base.starSel = '*';
+    if (base.presets != null && !Array.isArray(base.presets)) base.presets = null;
     return base;
   }
   function saveState() {
@@ -101,6 +104,7 @@
       state.sellMode = 'all';
       state.costUplift = true;
       state.lowestTier = true;
+      state.sameTierCost = true;
       state.risenGroups = d.risenGroups;
       syncControls();
       saveState();
@@ -149,6 +153,9 @@
     });
     $('lowestTier').addEventListener('change', function (e) {
       state.lowestTier = e.target.checked; saveState(); render();
+    });
+    $('sameTierCost').addEventListener('change', function (e) {
+      state.sameTierCost = e.target.checked; saveState(); render();
     });
   }
 
@@ -259,28 +266,53 @@
     syncChips();
   }
 
+  function presetList() {
+    if (Array.isArray(state.presets) && state.presets.length) return state.presets;
+    if (cfg.presets && cfg.presets.length) return cfg.presets;
+    return [{ name: '今日行情', groups: cfg.defaultRisenGroups || [] }];
+  }
+
   function renderPresets() {
-    var presets = (cfg.presets && cfg.presets.length)
-      ? cfg.presets
-      : [{ name: '今日行情', groups: cfg.defaultRisenGroups || [] }];
+    var presets = presetList();
     var html = '<button type="button" data-preset="__clear">清空</button>';
     presets.forEach(function (p, i) {
       html += '<button type="button" data-preset="' + i + '" title="' +
-        esc((p.groups || []).join('、')) + '">' + esc(p.name) + '</button>';
+        esc((p.groups || []).join('、') || '（空）') + '">' + esc(p.name) + '</button>';
+      html += '<button type="button" class="mini" data-preset-save="' + i + '" title="把当前选中的涨价材料存为「' +
+        esc(p.name) + '」">✎</button>';
     });
+    if (state.presets) html += '<button type="button" class="mini" data-preset="__reset" title="恢复 config.json 里的默认预设">恢复默认</button>';
     var box = $('chipActions');
     box.innerHTML = html;
+    if (box.dataset.bound === '1') return;
+    box.dataset.bound = '1';
     box.addEventListener('click', function (e) {
+      var save = e.target.closest('button[data-preset-save]');
+      if (save) {
+        var idx = Number(save.dataset.presetSave);
+        var list = presetList().map(function (p) { return { name: p.name, groups: (p.groups || []).slice() }; });
+        var target = list[idx];
+        if (!target) return;
+        if (!state.risenGroups.length) { toast('先选几个涨价材料，再存为「' + target.name + '」'); return; }
+        target.groups = state.risenGroups.slice();
+        state.presets = list;
+        saveState();
+        renderPresets();
+        toast('已把当前选择存为「' + target.name + '」');
+        return;
+      }
       var btn = e.target.closest('button[data-preset]');
       if (!btn) return;
       if (btn.dataset.preset === '__clear') {
         state.risenGroups = [];
+      } else if (btn.dataset.preset === '__reset') {
+        state.presets = null;
       } else {
-        var p = presets[Number(btn.dataset.preset)];
+        var p = presetList()[Number(btn.dataset.preset)];
         state.risenGroups = (p && p.groups ? p.groups : []).slice();
       }
-      saveState(); syncChips(); render();
-      toast('已套用「' + (btn.textContent || '') + '」');
+      saveState(); syncChips(); renderPresets(); render();
+      toast(btn.dataset.preset === '__reset' ? '已恢复默认预设' : '已套用「' + (btn.textContent || '') + '」');
     });
   }
 
@@ -370,6 +402,8 @@
     $('rate').style.setProperty('--pct', rateVal + '%');
     $('costUplift').checked = !!state.costUplift;
     $('lowestTier').checked = !!state.lowestTier;
+    $('sameTierCost').checked = !!state.sameTierCost;
+    $('sameTierCost').disabled = !state.lowestTier;
     $('search').value = state.search;
     $('sort').value = state.sort;
     syncSeg();
@@ -390,14 +424,15 @@
   /* ---------------- 制造源 / 星级筛选 ---------------- */
   var SRC_ORDER = ['烹饪', '手工', '磨坊', '纺织', '制革', '熔炉'];
 
-  // 制造源 = 成品/半成品身上的工位分组；带配方但分类不是产物的（坚岩砖）归到「其他」
+  // 制造源 = 成品/半成品身上的 station 列（工位）；没有工位的归到「其他」
+  // group 现在只表示类别（料理 / 工艺品 / 矿石制品…），不再承担筛选
   // 星级 = 商品自己的 tier；tier 0 是独立一档（☆），与制造源正交
   var OTHER_SRC = '其他';
   function stationList(res) {
     var seen = {}, out = [];
     (res && res.rows || []).forEach(function (r) {
       if (r.category !== '成品' && r.category !== '半成品') return;
-      var g = r.group || '未分类';
+      var g = r.station || '未分类';
       if (!seen[g]) { seen[g] = 1; out.push(g); }
     });
     out.sort(function (a, b) {
@@ -417,8 +452,7 @@
     return hasOther ? list.concat([OTHER_SRC]) : list;
   }
   function sourceOf(r) {
-    var g = r.group || '';
-    if (r.category === '成品' || r.category === '半成品') return g || '未分类';
+    if (r.category === '成品' || r.category === '半成品') return r.station || '未分类';
     return OTHER_SRC;
   }
   var STAR_LEVELS = [0, 1, 2, 3, 4, 5];   // 0 = 没有星级（☆），与 ★–★★★★★ 并列成档
@@ -526,8 +560,19 @@
         if (!r.risen) return false;
       }
       if (!q) return true;
-      var hay = [r.name, r.group, r.note, model.byName.get(r.name) && model.byName.get(r.name).alias.join(' ')]
-        .concat((r.direct || []).map(function (d) { return d.name; })).join(' ').toLowerCase();
+      var parts = [];
+      // 原料侧并入名字/族名/别名，外加原料自己的 group（搜「肉蛋奶」「石材」能出下游商品）；
+      // 商品自己再并入 station（搜「烹饪」「磨坊」）和 kind（搜「料理半成品」）。
+      function pushItem(n, withMeta) {
+        var it = model.byName.get(n);
+        if (!it) { parts.push(n); return; }
+        parts.push(it.name, it.family, (it.alias || []).join(' '), it.group);
+        if (withMeta) parts.push(it.station || '', it.kind);
+      }
+      pushItem(r.name, true);
+      parts.push(r.note);
+      (r.direct || []).forEach(function (d) { pushItem(d.name, false); if (d.requested && d.requested !== d.name) pushItem(d.requested, false); });
+      var hay = parts.join(' ').toLowerCase();
       return hay.indexOf(q) >= 0;
     });
   }
@@ -607,7 +652,8 @@
         '<td><div class="cell-item">' +
         '<div class="' + avatarClass(item) + '">' + avatarInner(item, r.name) + '</div>' +
         '<div class="nm"><b>' + esc(r.name) + '</b>' +
-        '<small>' + (tierStars(r.tier) || '') + ' ' + esc(r.group || '') +
+        '<small>' + (tierStars(r.tier) || '') + ' ' + esc(r.station || r.group || '') +
+        (r.kind ? ' · ' + esc(r.kind) : '') +
         (r.confidence === '低' ? ' · <span style="color:var(--danger)">待确认</span>' : '') + '</small></div>' +
         '</div></td>' +
         '<td class="hide-sm"><span class="tag ' + (r.category === '半成品' ? 'teal' : '') + '">' + esc(r.category) + '</span></td>' +
@@ -680,6 +726,8 @@
     $('dMeta').innerHTML = [
       '<span class="tag">' + esc(item.category) + '</span>',
       item.group ? '<span class="tag ' + (state.risenGroups.indexOf(item.group) >= 0 ? 'risen' : 'muted') + '">' + esc(item.group) + '</span>' : '',
+      item.station ? '<span class="tag muted">' + esc(item.station) + '</span>' : '',
+      item.kind ? '<span class="tag teal">' + esc(item.kind) + '</span>' : '',
       '<span class="tag muted">' + (item.tier > 0 ? tierStars(item.tier) : '☆ 无星级') + '</span>',
       item.confidence === '低' ? '<span class="tag warn">待确认</span>' : '',
       item.source ? '<span class="tag muted">' + esc(item.source) + '</span>' : ''
@@ -729,9 +777,29 @@
       html += '</tbody></table>';
     }
 
-    // 星级推算：1★ 实测价 × 该族星级倍率
+    // 星级推算：同族 1★ 实测原价 × 该族星级倍率
+    // （不能拿商品自身价当 1★：4★/5★ 商品自身价已经是高星价，乘倍率会把售价推到天上去）
     var fam = item.family || r.name;
-    var baseSell = r.sellBase != null ? r.sellBase : r.sell;
+    var tier1 = null;
+    var famItems = model.byFamily.get(fam) || [];
+    for (var fi = 0; fi < famItems.length; fi++) {
+      if (famItems[fi].tier === 1 && famItems[fi].price != null) {
+        tier1 = last && last.basePrice ? last.basePrice(famItems[fi].name) : famItems[fi].price;
+        break;
+      }
+    }
+    var baseSell = null, baseSrc = '';
+    if (tier1 != null) {
+      baseSell = tier1;
+      baseSrc = '1★ 实测 × 倍率';
+    } else if (item.tier > 0 && r.sellBase != null) {
+      // 本族没有 1★ 档（单档物品）：用自身原价 ÷ 自身档位倍率反推
+      baseSell = Math.round(r.sellBase / (model.rateFor(fam, item.tier) || 1));
+      baseSrc = '自身价反推 1★';
+    } else if (r.sellBase != null) {
+      baseSell = r.sellBase;
+      baseSrc = '从底价推算';
+    }
     if (baseSell != null) {
       var plan = model.starPlan(r.name);
       var tiers = [1, 2, 3, 4, 5].map(function (t) {
@@ -739,13 +807,13 @@
       });
       html += (item.tier > 0 ? '' :
           '<div class="note-box" style="font-size:12px"><b>无星级</b>：这件商品没有星级，下表按它记录的底价当作 1★ 起点推算。</div>') +
-        '<div class="block-title">星级推算 <span class="tag muted">' + (item.tier > 0 ? '1★ 实测 × 倍率' : '从底价推算') + '</span></div>' +
+        '<div class="block-title">星级推算 <span class="tag muted">' + baseSrc + '</span></div>' +
         '<table class="recipe-table"><thead><tr><th>星级</th><th class="r">倍率</th><th class="r">推算售价</th></tr></thead><tbody>' +
         tiers.map(function (x) {
           var own = item.tier > 0 && x.t === item.tier;
           return '<tr><td>' + (tierStars(x.t) || '—') + (own ? ' <span class="tag">当前</span>' : '') + '</td>' +
             '<td class="r num">×' + Engine.fmt(x.rate, 2) + '</td>' +
-            '<td class="r num">' + money(x.t === 1 ? baseSell : x.price) + '</td></tr>';
+            '<td class="r num">' + money(x.price) + '</td></tr>';
         }).join('') + '</tbody></table>';
       if (plan) {
         html += '<div class="note-box" style="font-size:12px">' +
@@ -785,6 +853,12 @@
     var risen = (last && last.risenInfo(item.name)) || null;
     var usedIn = Engine.consumersOf(model, item.name, false);
     var html = '';
+    if (item.kind) {
+      var kindTip = item.kind === '料理半成品'
+        ? '磨坊产出的中间料（红茄酱 / 派派粉这类），既能在商店买到，也能用配方做，按普通材料计费。'
+        : '次级标签。';
+      html += '<div class="note-box" style="font-size:12px"><b>' + esc(item.kind) + '</b>：' + kindTip + '</div>';
+    }
 
     html += '<div class="stat-grid">' +
       '<div class="stat"><span>市场标价</span><b>' + money(price) + '</b><span style="font-size:11px">' +

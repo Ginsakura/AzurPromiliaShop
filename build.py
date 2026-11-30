@@ -130,6 +130,8 @@ def load(config_path: Path):
             "category": category,
             "tier": int(to_number(row.get("tier")) or 0),
             "group": row.get("group", "") or "未分类",
+            "station": row.get("station", "") or "",
+            "kind": row.get("kind", "") or "",
             "price": price,
             "basis": basis,
             "confidence": conf,
@@ -243,6 +245,8 @@ def write_db(payload: dict, path: Path) -> None:
             category    TEXT NOT NULL,
             tier        INTEGER NOT NULL DEFAULT 0,
             grp         TEXT,
+            station     TEXT,
+            kind        TEXT,
             price       REAL,
             price_basis TEXT,
             confidence  TEXT,
@@ -264,10 +268,10 @@ def write_db(payload: dict, path: Path) -> None:
     )
     for it in payload["items"]:
         cur.execute(
-            "INSERT INTO items(name,category,tier,grp,price,price_basis,confidence,source,alias,note,icon)"
-            " VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-            (it["name"], it["category"], it["tier"], it["group"], it["price"], it["basis"],
-             it["confidence"], it["source"], "、".join(it["alias"]), it["note"], it.get("icon")),
+            "INSERT INTO items(name,category,tier,grp,station,kind,price,price_basis,confidence,source,alias,note,icon)"
+            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (it["name"], it["category"], it["tier"], it["group"], it.get("station", ""), it.get("kind", ""),
+             it["price"], it["basis"], it["confidence"], it["source"], "、".join(it["alias"]), it["note"], it.get("icon")),
         )
     for r in payload["recipes"]:
         cur.execute(

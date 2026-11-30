@@ -37,7 +37,8 @@ def payload() -> dict:
         alias = [a for a in (r["alias"] or "").replace(",", "、").split("、") if a.strip()]
         items.append({
             "name": r["name"], "category": r["category"], "tier": r["tier"], "group": r["grp"],
-            "price": r["price"], "basis": r["price_basis"], "confidence": r["confidence"],
+            "station": r["station"] or "", "kind": r["kind"] or "", "price": r["price"], "basis": r["price_basis"],
+            "confidence": r["confidence"],
             "source": r["source"], "alias": alias, "note": r["note"], "icon": r["icon"],
         })
     recipes = [
