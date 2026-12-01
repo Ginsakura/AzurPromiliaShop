@@ -360,6 +360,7 @@ def main() -> int:
             "starRates": config.get("star_rates", {"1": 1.0, "2": 1.25, "3": 1.5, "4": 2.0, "5": 2.5}),
             "starOverride": config.get("star_override", {}),
             "tierPrefixes": config.get("tier_prefixes", ["普通", "优质", "卓越"]),
+            "rise": config.get("rise", {}) or {},
         },
         "items": items,
         "recipes": recipes,

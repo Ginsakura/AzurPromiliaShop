@@ -76,6 +76,8 @@ def payload() -> dict:
             "tierPrefixes": cfg.get("tier_prefixes", ["普通", "优质", "卓越"]),
             "starRates": star.get("rates", {"1": 1.0, "2": 1.25, "3": 1.5, "4": 2.0, "5": 2.5}),
             "starOverride": star.get("override", {}),
+            # 行情配置：DOH 端点与记录名，前端直接读 cfg.rise
+            "rise": cfg.get("rise", {}) or {},
         },
         "items": items,
         "recipes": recipes,

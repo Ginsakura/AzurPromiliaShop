@@ -15,6 +15,9 @@
   }
 
   var STORE = 'ap-shop-state-v1';
+  var OVER_HTTP = location.protocol === 'http:' || location.protocol === 'https:';
+  // 涨价行情的四个来源状态：远端命中 / 远端缺当日数据 / 用户手动点选 / 未与远端同步
+  var RISE_SOURCES = ['remote', 'remote-empty', 'manual', 'local'];
   var model = null;         // 由 start() 建立
   var cfg = {};
   var state = null;
@@ -48,6 +51,8 @@
       lowestTier: true,
       sameTierCost: true,
       risenGroups: (cfg.defaultRisenGroups || []).slice(),
+      risenSource: 'local',   // remote / remote-empty / manual / local
+      risenDate: null,        // 该行情适用的 UTC+8 日期键 YYYYMMDD
       cat: 'all',
       sort: 'ratio',
       dir: 'desc',
@@ -69,12 +74,162 @@
     if (base.sources !== '*' && !Array.isArray(base.sources)) base.sources = '*';
     if (base.starSel !== '*' && (!Array.isArray(base.starSel) || !base.starSel.length)) base.starSel = '*';
     if (base.presets != null && !Array.isArray(base.presets)) base.presets = null;
+    if (RISE_SOURCES.indexOf(base.risenSource) < 0) base.risenSource = 'local';
+    if (typeof base.risenDate !== 'string' || !/^\d{8}$/.test(base.risenDate)) base.risenDate = null;
+    if (!Array.isArray(base.risenGroups)) base.risenGroups = [];
     return base;
   }
   function saveState() {
     try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* 隐私模式忽略 */ }
   }
 
+  /* ---------------- 涨价行情：DoH 读取层 ---------------- */
+  // 记录值 = base64(UTF-8 JSON)，JSON 形如 {"20261201":["糖心包菜",...],"20261202":[...]}
+  // 键是 UTC+8 的 YYYYMMDD，只放今天与明天两条。
+
+  // UTC+8 当日键，不依赖浏览器本地时区
+  function utc8Key(offsetDays) {
+    var t = Date.now() + 8 * 3600 * 1000 + (offsetDays || 0) * 86400 * 1000;
+    var d = new Date(t);
+    var y = d.getUTCFullYear();
+    var m = d.getUTCMonth() + 1;
+    var day = d.getUTCDate();
+    return String(y) + (m < 10 ? '0' : '') + m + (day < 10 ? '0' : '') + day;
+  }
+
+  // 阿里云的 DNS 接口用阿里自家参数，其余端点（Cloudflare / Google）都认 dns-json
+  function isAliyun(url) { return url.indexOf('dns.alidns.com') >= 0; }
+
+  function txtFromAnswer(json) {
+    var answers = (json && json.Answer) || [];
+    var parts = [];
+    for (var i = 0; i < answers.length; i++) {
+      if (answers[i] && answers[i].type === 16 && typeof answers[i].data === 'string') {
+        parts.push(answers[i].data);
+      }
+    }
+    return parts.join('');
+  }
+
+  // TXT 值在不同 DoH 上格式不同：阿里云/Cloudflare 带引号且长值分段，Google 直接给裸串。
+  // 首字符不是引号就原样返回；是引号才按 "…" 逐段拼接，并还原 \" 与 \\。
+  function unquoteTxt(raw) {
+    if (!raw) return '';
+    if (raw.charAt(0) !== '"') return raw;
+    var out = '';
+    var re = /"((?:[^"\\]|\\.)*)"/g;
+    var m;
+    while ((m = re.exec(raw)) !== null) {
+      out += m[1].replace(/\\(.)/g, '$1');
+    }
+    return out;
+  }
+
+  function b64ToText(b64) {
+    var bin = atob(b64.replace(/\s+/g, ''));
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder('utf-8').decode(bytes);
+  }
+
+  function fetchOne(url, name) {
+    var target = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'name=' + encodeURIComponent(name) +
+      '&type=TXT&_=' + Date.now() + Math.random().toString(36).slice(2, 8);
+    var opts = { cache: 'no-store' };
+    if (!isAliyun(url)) opts.headers = { accept: 'application/dns-json' };
+    return fetch(target, opts).then(function (r) {
+      if (!r.ok) throw new Error(url + ' HTTP ' + r.status);
+      return r.json();
+    }).then(function (json) {
+      var txt = unquoteTxt(txtFromAnswer(json));
+      if (!txt) throw new Error(url + ' 无 TXT 记录');
+      return JSON.parse(b64ToText(txt));
+    });
+  }
+
+  // 按 doh 列表顺序尝试，首个成功即返回；全失败则 reject（调用方当「拉取失败」处理）
+  function fetchRise() {
+    var rise = cfg.rise || {};
+    if (!rise.enabled || !rise.record) return Promise.reject(new Error('未开启远端行情'));
+    var endpoints = Array.isArray(rise.doh) ? rise.doh.filter(Boolean) : [];
+    if (!endpoints.length) return Promise.reject(new Error('未配置 DoH 端点'));
+    var i = 0;
+    function next(err) {
+      if (i >= endpoints.length) throw err || new Error('所有 DoH 端点均失败');
+      var url = endpoints[i++];
+      return fetchOne(url, rise.record).catch(next);
+    }
+    return Promise.resolve().then(function () { return next(); });
+  }
+
+  /* ---------------- 涨价行情：状态机与横幅 ---------------- */
+  var riseNote = null;   // 顶部横幅的补充说明（拉取失败时用）
+
+  function applyRise(remote) {
+    // remote = 解码后的对象；抛错或为 null 视为「拉取失败」，保持原状态不动
+    var today = utc8Key(0);
+    // 当天的手动选择优先：用户点过就以他点的为准，远端不得覆盖（跨天由 dropStaleManual 先清掉）
+    if (state.risenSource === 'manual' && state.risenDate === today) return;
+    var names = remote && remote[today];
+    state.risenSource = Array.isArray(names) && names.length ? 'remote' : 'remote-empty';
+    state.risenDate = today;
+    if (state.risenSource === 'remote') {
+      state.risenGroups = names.slice();
+    } else {
+      // 行情缺口：必须清零，绝不沿用旧数据或 config.json 的默认值，并立刻落盘，
+      // 否则刷新后本地存储里的旧涨价会复活
+      state.risenGroups = [];
+    }
+    saveState();
+    buildChips();
+    syncControls();
+    render();
+    renderRiseBanner();
+  }
+
+  function riseFailed() {
+    // 拉取失败不等于行情缺失：保留用户当前选择，只提示状态
+    riseNote = '行情服务暂时连不上';
+    renderRiseBanner();
+  }
+
+  function resolveRise() {
+    riseNote = null;
+    if (!OVER_HTTP) { renderRiseBanner(); return Promise.resolve(); }
+    return fetchRise().then(function (remote) {
+      applyRise(remote);
+    }).catch(function () {
+      riseFailed();
+    });
+  }
+
+  function renderRiseBanner() {
+    var el = $('riseBanner');
+    if (!el) return;
+    var src = state.risenSource;
+    var html = '';
+    if (src === 'remote-empty') {
+      html = '<b>暂时无法获取涨价信息</b>' +
+        '<span>作者还没更新今天的行情（' + esc(state.risenDate || utc8Key(0)) + '）。' +
+        '在行情补上之前，页面按「今天没有材料涨价」计算，利润比与毛利都是未涨价口径。</span>';
+    } else if (riseNote) {
+      html = '<b>暂时无法获取涨价信息</b>' +
+        '<span>' + esc(riseNote) + '。下面是本地保留的上一次行情（' + esc(state.risenDate || '未知日期') + '），' +
+        '可能已过期，请以游戏内为准。</span>';
+    }
+    el.innerHTML = html;
+    el.hidden = !html;
+  }
+
+  function dropStaleManual() {
+    // 跨天后手动选择失效，交回远端判定
+    if (state.risenSource !== 'manual') return false;
+    if (state.risenDate === utc8Key(0)) return false;
+    state.risenSource = 'local';
+    state.risenDate = null;
+    saveState();
+    return true;
+  }
   /* ---------------- 启动 ---------------- */
   function start(data) {
     DATA = data;
@@ -97,6 +252,8 @@
     buildChips();
     renderStatus();
     renderPending();
+    dropStaleManual();
+    renderRiseBanner();
 
     $('btnReset').addEventListener('click', function () {
       var d = model.defaultState();
@@ -106,14 +263,21 @@
       state.lowestTier = true;
       state.sameTierCost = true;
       state.risenGroups = d.risenGroups;
+      state.risenSource = 'local';
+      state.risenDate = null;
       syncControls();
       saveState();
       render();
+      renderRiseBanner();
+      resolveRise();
       toast('已恢复默认口径与今日行情');
     });
 
     syncControls();
     render();
+
+    // 行情与 api/data 各自独立：谁先回来都不挡对方，各自走自己的降级路径
+    resolveRise();
   }
 
   function bindRate() {
@@ -282,11 +446,25 @@
         esc(p.name) + '」">✎</button>';
     });
     if (state.presets) html += '<button type="button" class="mini" data-preset="__reset" title="恢复 config.json 里的默认预设">恢复默认</button>';
+    // 手动接管当日行情后，给一个明确的「回到远端」出口（仅手动态可见）
+    if (state.risenSource === 'manual') {
+      html += '<button type="button" data-refetch-rise="1" title="丢弃本次手动选择，重新从 DNS 拉取今天的行情">重新拉取行情</button>';
+    }
     var box = $('chipActions');
     box.innerHTML = html;
     if (box.dataset.bound === '1') return;
     box.dataset.bound = '1';
     box.addEventListener('click', function (e) {
+      var refetch = e.target.closest('button[data-refetch-rise]');
+      if (refetch) {
+        state.risenSource = 'local';
+        state.risenDate = null;
+        saveState();
+        renderPresets();
+        toast('正在重新拉取行情…');
+        resolveRise();
+        return;
+      }
       var save = e.target.closest('button[data-preset-save]');
       if (save) {
         var idx = Number(save.dataset.presetSave);
@@ -311,6 +489,7 @@
         var p = presetList()[Number(btn.dataset.preset)];
         state.risenGroups = (p && p.groups ? p.groups : []).slice();
       }
+      if (btn.dataset.preset !== '__reset') markManual();
       saveState(); syncChips(); renderPresets(); render();
       toast(btn.dataset.preset === '__reset' ? '已恢复默认预设' : '已套用「' + (btn.textContent || '') + '」');
     });
@@ -320,7 +499,17 @@
     var i = state.risenGroups.indexOf(g);
     if (i >= 0) state.risenGroups.splice(i, 1);
     else state.risenGroups.push(g);
+    markManual();
     syncChips(); saveState(); render();
+  }
+
+  // 用户手动点选即接管当日行情：远端不得再覆盖，跨天才回到远端判定
+  function markManual() {
+    state.risenSource = 'manual';
+    state.risenDate = utc8Key(0);
+    riseNote = null;
+    renderRiseBanner();
+    renderPresets();
   }
   function syncChips() {
     Array.prototype.forEach.call($('chips').querySelectorAll('.chip'), function (c) {
@@ -909,8 +1098,8 @@
 
   // 用 http 打开时优先读 shop.db 的实时数据（serve.py 提供）；双击打开则用内嵌快照
   function boot() {
-    var overHttp = location.protocol === 'http:' || location.protocol === 'https:';
-    if (!overHttp) { start(DATA); return; }
+    // file:// 双击打开：不发起任何网络请求，只用内嵌快照（行情同样跳过，见 resolveRise）
+    if (!OVER_HTTP) { start(DATA); return; }
     fetch('api/data', { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) { start(d && d.items && d.items.length ? d : DATA); })

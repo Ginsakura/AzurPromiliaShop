@@ -7,5 +7,15 @@
     { "name": "今日行情", "groups": ["糖心包菜", "新月薯"] },
     { "name": "明日预告", "groups": ["金麦", "狼椒", "奇波素材"] }
   ],
-  "tier_prefixes": ["普通", "优质", "卓越", "完美", "臻品"]
+  "tier_prefixes": ["普通", "优质", "卓越", "完美", "臻品"],
+  "rise": {
+    "enabled": true,
+    "record": "shop-daily-rise.azurpromilia.gakutada.cn",
+    "doh": [
+      "https://dns.alidns.com/resolve",
+      "https://cloudflare-dns.com/dns-query",
+      "https://dns.google/resolve"
+    ],
+    "refreshMinutes": 30
+  }
 }
