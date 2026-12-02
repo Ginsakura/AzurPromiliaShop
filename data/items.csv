@@ -1,4 +1,4 @@
-name,category,tier,group,station,kind,price,price_basis,confidence,source,alias,note
+﻿name,category,tier,group,station,kind,price,price_basis,confidence,source,alias,note
 尘石砖,半成品,0,矿石制品,熔炉,,5,原价,高,bag_mat,,无徽标，视为原价
 粗糙皮革,半成品,0,织物和皮革,制革,,5,原价,中,tempdir,,截图标价 7 含35%
 风铜锭,半成品,0,矿石制品,熔炉,,11,原价,高,bag_mat,,无徽标，视为原价
@@ -151,6 +151,8 @@ name,category,tier,group,station,kind,price,price_basis,confidence,source,alias,
 耀目的糖心包菜,原材料,0,黄金作物,,,2800,原价,,,,
 耀目的金麦,原材料,0,黄金作物,,,700,原价,中,tempdir,,
 耀目的派派,原材料,0,黄金作物,,,4100,原价,,,,
+耀目的狼椒,原材料,0,黄金作物,,,4100,原价,,,,
+耀目的红茄,原材料,0,黄金作物,,,5500,原价,,,,
 移形软壳,原材料,0,奇波素材,,,3,原价,中,tempdir,软壳,
 遗落旧蜕,原材料,0,奇波素材,,,10,原价,中,tempdir,蜕壳,
 硬木,原材料,0,木材,,,3,原价,高,live,硬木块,用户口述：3 Coin
