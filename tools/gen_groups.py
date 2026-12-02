@@ -141,7 +141,6 @@ def main():
     out.append("| 原材料 / 半成品 / 成品 | 同表 **第 2 列 category** | 只能这三个值，写错 build.py --check 会告警 |")
     out.append("| 料理半成品标记 | 同表 **第 6 列 kind** | 只有「料理半成品」类别才有意义，其余留空 |")
     out.append("| 星级 | 同表 **第 3 列 tier** | 0 = 无星级（☆），1–5 = ★～★★★★★ |")
-    out.append("| 涨价材料默认按钮 | data/config.json 的 presets | 也可以在页面上点铅笔按钮覆盖 |")
     out.append("")
     out.append("改完在项目根目录跑：")
     out.append("")
