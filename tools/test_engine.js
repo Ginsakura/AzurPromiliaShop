@@ -66,7 +66,7 @@ console.log('== 同星级取料 ==');
 const s1 = model.compute({ rate: 0.35, risenGroups: [], costUplift: true, lowestTier: true, sameTierCost: true });
 const s2 = model.compute({ rate: 0.35, risenGroups: [], costUplift: true, lowestTier: true, sameTierCost: false });
 const t5 = (c) => c.rows.find((x) => x.name === '臻品金麦面粉');
-near(t5(s1).cost, 12, 0.001, '臻品金麦面粉 5★ 按同星级取料成本 12');
+near(t5(s1).cost, 18, 0.001, '臻品金麦面粉 5★ 按同星级取料成本 18（臻品金麦 6×3）');
 near(t5(s2).cost, 6, 0.001, '关掉同星级取料后成本 6');
 const t2 = (c, n) => c.rows.find((x) => x.name === n);
 near(t2(s1, '优质金麦面粉').cost, 9, 0.001, '优质金麦面粉 2★ 成本 9');
@@ -79,10 +79,35 @@ const flat = Engine.flatten(model, '苗鸡木雕', { rate: 0.35, risenGroups: ['
 ok(flat.length === 1 && flat[0].name === '软木', '摊到原材料=软木');
 near(flat[0].qty, 15, 0.001, '每件需软木 15');
 const flatSame = Engine.flatten(model, '臻品金麦面粉', { rate: 0.35, risenGroups: [], costUplift: true, lowestTier: true, sameTierCost: true });
-ok(flatSame.length === 1 && flatSame[0].name === '卓越金麦', '同星级摊料=卓越金麦');
-near(flatSame[0].subtotal, 12, 0.001, '同星级摊料小计 12');
+ok(flatSame.length === 1 && flatSame[0].name === '臻品金麦', '同星级摊料=臻品金麦');
+near(flatSame[0].subtotal, 18, 0.001, '同星级摊料小计 18');
 const flatLow = Engine.flatten(model, '臻品金麦面粉', { rate: 0.35, risenGroups: [], costUplift: true, lowestTier: true, sameTierCost: false });
 ok(flatLow.length === 1 && flatLow[0].name === '普通金麦', '关掉后摊料=普通金麦');
+
+console.log('== 星级倍率自检 ==');
+// 每个族的 1★ 实测原价 × 该族倍率，应能还原同族各档实测价（override 就是按这个反算出来的）
+{
+  const cm = model.compute({ rate: 0.35, risenGroups: [] });
+  let checked = 0;
+  const bad = [];
+  model.byFamily.forEach((list, fam) => {
+    const base = list.find((x) => x.tier === 1 && x.price != null);
+    if (!base) return;
+    const basePrice = cm.basePrice(base.name);
+    if (basePrice == null) return;
+    list.forEach((x) => {
+      if (x.tier < 2 || x.price == null) return;
+      const proj = Math.round(basePrice * model.rateFor(fam, x.tier));
+      checked++;
+      if (proj !== x.price) bad.push(x.name + ' 推算 ' + proj + ' ≠ 实测 ' + x.price);
+    });
+  });
+  ok(checked >= 200, '至少校验 200 条跨星级标价（实为 ' + checked + '）');
+  ok(bad.length === 0, '同族倍率还原实测价' + (bad.length ? '：' + bad.slice(0, 5).join('；') : ''));
+  ok(model.rateFor('金麦', 5) === 3, '金麦 5★ 倍率 3.0（等差 +1 的廉价作物）');
+  ok(model.rateFor('大块头炭烤肉', 5) === 1.9167, '大块头炭烤肉 5★ 倍率 1.9167（实测偏族）');
+  ok(model.rateFor('滋滋盐焗肉', 5) === 2.5, '无实测族回落到通用阶梯 2.5');
+}
 
 console.log('== 反查 ==');
 ok(Engine.consumersOf(model, '软木板', false).some((x) => x.product === '苗鸡木雕'), '软木板 -> 苗鸡木雕');

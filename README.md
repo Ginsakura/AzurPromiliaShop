@@ -37,6 +37,7 @@ shop.db            [生成] SQLite：items / recipes / meta + v_recipe 视图
 serve.py           本地服务 + /api/data、/api/items、/api/recipes、/api/sql
 index.html         看板（搜索 / 筛选 / 排序 / 详情抽屉 / 涨价材料点选）
 assets/            engine.js（计算引擎）· app.js（交互）· style.css
+tools/build_star_rates.py  从 items.csv 反算星级倍率 -> data/star_rates.json
 tools/test_engine.js  引擎自测：node tools/test_engine.js
 tools/shot.js         浏览器自检（CDP 截图 + 控制台报错）：node tools/shot.js
 tools/probe.js        在页面里跑一段 JS 并截图：node tools/probe.js "document.title"
@@ -220,9 +221,14 @@ python build.py --check   # 只校验：重名、引用了不存在的材料、�
 
 ## 星级与分类
 
-- **星级倍率**（`data/star_rates.json`）：1★×1.0、2★×1.25、3★×1.5、4★×2.0、5★×2.5
-  （1–3★ 来自商店页，4–5★ 来自两个成品的 5 档样本）。同族只有某档有标价时，
-  其余档按倍率推导，引擎里做的。
+- **星级倍率**（`data/star_rates.json`）：通用阶梯 1★×1.0、2★×1.25、3★×1.5、4★×2.0、5★×2.5，
+  另有 `override` 按族覆盖 —— `items.csv` 里能算出至少两档标价的 **57 个族**全部按「该档价 ÷ 同族 1★ 价」实测反算
+  （金麦 1/1.5/2/2.5/3.0、大块头炭烤肉 1/1.15/1.3/1.62/1.92、璐璐卡营养餐 1/1.11/1.30/1.61/1.89…），
+  没实测到的档回落到通用阶梯（例：水灵瓜只有 2★/5★ 有价，3★/4★ 仍用通用值）。
+  同族只有某档有标价时，其余档按这套倍率推导（引擎 `priceSibling()`）。
+- **倍率表怎么来的**：`python tools/build_star_rates.py` 只看报告，`--apply` 写回，
+  然后 `python build.py` 生成 `shop-data.json` / `shop-data.js`。
+  `star_rates.json` 里的 `measured` 存着反算用的实测原价，和 `override` 一一对应，方便核对。
 - **同族共用配方**：`优质友爱团子` 没有自己的截图，但配方与 `普通友爱团子` 相同，
   引擎会自动继承（`recipeFor()`）。
 - **分类按角色定**：既当产物又当材料 → 半成品；只当产物 → 成品；只当材料 → 原材料。

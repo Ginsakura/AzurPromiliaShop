@@ -3,6 +3,7 @@ __pycache__/
 _collect/
 _shot/
 data/*.backup-*.csv
+data/*.backup-*.json
 screenshots/
 shop.db
 tools/out/*
