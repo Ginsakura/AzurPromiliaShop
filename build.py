@@ -229,7 +229,7 @@ def write_js(payload: dict, path: Path) -> None:
         "})(typeof globalThis !== 'undefined' ? globalThis : this, function () {\n"
         f"  return {body};\n"
         "});\n",
-        encoding="utf-8-sig",
+        encoding="utf-8",
     )
 
 
@@ -371,7 +371,7 @@ def main() -> int:
         return 0
 
     write_js(payload, DATA / "shop-data.js")
-    (DATA / "shop-data.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8-sig")
+    (DATA / "shop-data.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     write_db(payload, ROOT / "shop.db")
     log("\n产物：")
     log(f"  {DATA / 'shop-data.js'}")

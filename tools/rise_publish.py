@@ -57,7 +57,7 @@ def load_name_sets() -> tuple[set[str], set[str], set[str], list[str]]:
     path = DATA / "shop-data.json"
     if not path.exists():
         fail(f"缺少 {path}，请先执行 python build.py 生成数据")
-    payload = json.loads(path.read_text(encoding="utf-8"))
+    payload = json.loads(path.read_text(encoding="utf-8-sig"))
     prefixes = payload.get("config", {}).get("tierPrefixes") or ["普通", "优质", "卓越", "完美", "臻品"]
     families: set[str] = set()
     groups: set[str] = set()
@@ -159,11 +159,11 @@ def parse_date(raw: str | None) -> date:
 
 def encode_payload(obj: dict) -> str:
     raw = json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
-    return base64.b64encode(raw.encode("utf-8")).decode("ascii")
+    return base64.b64encode(raw.encode("utf-8-sig")).decode("ascii")
 
 
 def decode_payload(value: str) -> str:
-    return base64.b64decode(value.encode("ascii")).decode("utf-8")
+    return base64.b64decode(value.encode("ascii")).decode("utf-8-sig")
 
 
 def check_capacity(value: str) -> None:
@@ -195,7 +195,7 @@ def write_archive(value: str, plain: str, record: str, out_dir: Path) -> Path:
         f"{plain}\n"
         f"{'-' * 72}\n"
     )
-    with path.open("a", encoding="utf-8") as f:
+    with path.open("a", encoding="utf-8-sig") as f:
         f.write(block)
     return path
 
@@ -208,7 +208,7 @@ def read_from_file(path: Path) -> tuple[list[str], list[str]]:
     today: list[str] = []
     tomorrow: list[str] = []
     target = today
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
         s = line.strip()
         if not s or s.startswith("#"):
             continue
@@ -226,7 +226,7 @@ def read_from_file(path: Path) -> tuple[list[str], list[str]]:
 def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         try:
-            stream.reconfigure(encoding="utf-8", errors="replace")
+            stream.reconfigure(encoding="utf-8-sig", errors="replace")
         except Exception:
             pass
 
@@ -262,7 +262,7 @@ def main() -> int:
     record = "shop-daily-rise.azurpromilia.gakutada.cn"
     cfg_path = DATA / "config.json"
     if cfg_path.exists():
-        cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+        cfg = json.loads(cfg_path.read_text(encoding="utf-8-sig"))
         record = (cfg.get("rise") or {}).get("record") or record
 
     out_dir = Path(args.out_dir) if args.out_dir else DEFAULT_OUT_DIR
