@@ -82,10 +82,10 @@ def attach_avatars(items: list[dict], strip_tier) -> int:
 
 
 def load(config_path: Path):
-    config = json.loads(config_path.read_text(encoding="utf-8"))
+    config = json.loads(config_path.read_text(encoding="utf-8-sig"))
     star_path = DATA / "star_rates.json"
     if star_path.exists():
-        star = json.loads(star_path.read_text(encoding="utf-8"))
+        star = json.loads(star_path.read_text(encoding="utf-8-sig"))
         config["star_rates"] = star.get("rates", {})
         config["star_override"] = star.get("override", {})
     raw_items = read_csv(DATA / "items.csv")
@@ -229,7 +229,7 @@ def write_js(payload: dict, path: Path) -> None:
         "})(typeof globalThis !== 'undefined' ? globalThis : this, function () {\n"
         f"  return {body};\n"
         "});\n",
-        encoding="utf-8",
+        encoding="utf-8-sig",
     )
 
 
@@ -307,7 +307,7 @@ def write_db(payload: dict, path: Path) -> None:
 
 def main() -> int:
     try:
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stdout.reconfigure(encoding="utf-8-sig", errors="replace")
     except Exception:
         pass
 
@@ -371,7 +371,7 @@ def main() -> int:
         return 0
 
     write_js(payload, DATA / "shop-data.js")
-    (DATA / "shop-data.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    (DATA / "shop-data.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8-sig")
     write_db(payload, ROOT / "shop.db")
     log("\n产物：")
     log(f"  {DATA / 'shop-data.js'}")
