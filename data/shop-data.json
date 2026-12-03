@@ -1,17 +1,15 @@
 {
   "meta": {
-    "builtAt": "2026-12-03 13:00",
+    "builtAt": "2026-12-04 00:39",
     "source": "data/items.csv + data/recipes.csv",
-    "itemCount": 381,
-    "recipeCount": 179,
+    "itemCount": 386,
+    "recipeCount": 182,
     "warnings": [
-      "「卓越水灵瓜」有价格口径「原价」但没有价格，已按未知处理",
       "「完美脆心红萝」有价格口径「原价」但没有价格，已按未知处理",
       "「完美丰盈玉米」有价格口径「原价」但没有价格，已按未知处理",
       "「完美红茄」有价格口径「原价」但没有价格，已按未知处理",
       "「完美狼椒」有价格口径「原价」但没有价格，已按未知处理",
       "「完美糖心包菜」有价格口径「原价」但没有价格，已按未知处理",
-      "「完美水灵瓜」有价格口径「原价」但没有价格，已按未知处理",
       "「臻品脆心红萝」有价格口径「原价」但没有价格，已按未知处理",
       "「臻品狼椒」有价格口径「原价」但没有价格，已按未知处理",
       "「臻品糖心包菜」有价格口径「原价」但没有价格，已按未知处理",
@@ -20,13 +18,11 @@
       "「卓越蜂蜜松饼」有价格口径「原价」但没有价格，已按未知处理",
       "「完美蜂蜜松饼」有价格口径「原价」但没有价格，已按未知处理",
       "「臻品蜂蜜松饼」有价格口径「原价」但没有价格，已按未知处理",
-      "「卓越水灵瓜」缺价格",
       "「完美脆心红萝」缺价格",
       "「完美丰盈玉米」缺价格",
       "「完美红茄」缺价格",
       "「完美狼椒」缺价格",
       "「完美糖心包菜」缺价格",
-      "「完美水灵瓜」缺价格",
       "「臻品脆心红萝」缺价格",
       "「臻品狼椒」缺价格",
       "「臻品糖心包菜」缺价格",
@@ -440,6 +436,13 @@
         1.453,
         1.906,
         2.3591
+      ],
+      "金麦奶早餐": [
+        1.0,
+        1.2545,
+        1.5,
+        1.9545,
+        2.4091
       ],
       "金麦腿扒千层": [
         1.0,
@@ -2364,10 +2367,10 @@
     },
     {
       "name": "空铁矿",
-      "category": "半成品",
+      "category": "原材料",
       "tier": 0,
-      "group": "矿石制品",
-      "station": "熔炉",
+      "group": "矿物",
+      "station": "",
       "kind": "",
       "price": 5,
       "basis": "原价",
@@ -3513,8 +3516,8 @@
       "group": "作物",
       "station": "",
       "kind": "",
-      "price": null,
-      "basis": "未知",
+      "price": 48,
+      "basis": "原价",
       "confidence": "中",
       "source": "",
       "alias": [],
@@ -3633,8 +3636,8 @@
       "group": "作物",
       "station": "",
       "kind": "",
-      "price": null,
-      "basis": "未知",
+      "price": 64,
+      "basis": "原价",
       "confidence": "中",
       "source": "",
       "alias": [],
@@ -6385,6 +6388,81 @@
       "alias": [],
       "note": "",
       "icon": null
+    },
+    {
+      "name": "普通金麦奶早餐",
+      "category": "成品",
+      "tier": 1,
+      "group": "料理",
+      "station": "烹饪",
+      "kind": "",
+      "price": 110,
+      "basis": "原价",
+      "confidence": "中",
+      "source": "",
+      "alias": [],
+      "note": "",
+      "icon": null
+    },
+    {
+      "name": "优质金麦奶早餐",
+      "category": "成品",
+      "tier": 2,
+      "group": "料理",
+      "station": "烹饪",
+      "kind": "",
+      "price": 138,
+      "basis": "原价",
+      "confidence": "中",
+      "source": "",
+      "alias": [],
+      "note": "",
+      "icon": null
+    },
+    {
+      "name": "卓越金麦奶早餐",
+      "category": "成品",
+      "tier": 3,
+      "group": "料理",
+      "station": "烹饪",
+      "kind": "",
+      "price": 165,
+      "basis": "原价",
+      "confidence": "中",
+      "source": "",
+      "alias": [],
+      "note": "",
+      "icon": null
+    },
+    {
+      "name": "完美金麦奶早餐",
+      "category": "成品",
+      "tier": 4,
+      "group": "料理",
+      "station": "烹饪",
+      "kind": "",
+      "price": 215,
+      "basis": "原价",
+      "confidence": "中",
+      "source": "",
+      "alias": [],
+      "note": "",
+      "icon": null
+    },
+    {
+      "name": "臻品金麦奶早餐",
+      "category": "成品",
+      "tier": 5,
+      "group": "料理",
+      "station": "烹饪",
+      "kind": "",
+      "price": 265,
+      "basis": "原价",
+      "confidence": "中",
+      "source": "",
+      "alias": [],
+      "note": "",
+      "icon": null
     }
   ],
   "recipes": [
@@ -7446,13 +7524,6 @@
       "note": "截图模板匹配"
     },
     {
-      "product": "空铁矿",
-      "ingredient": "镜铁矿",
-      "qty": 3,
-      "confidence": "中",
-      "note": ""
-    },
-    {
       "product": "空铁锭",
       "ingredient": "空铁矿",
       "qty": 3,
@@ -7638,6 +7709,34 @@
       "product": "飞燕舒芙蕾",
       "ingredient": "醇厚的奶",
       "qty": 1,
+      "confidence": "中",
+      "note": ""
+    },
+    {
+      "product": "普通金麦奶早餐",
+      "ingredient": "普通金麦",
+      "qty": 2,
+      "confidence": "中",
+      "note": ""
+    },
+    {
+      "product": "普通金麦奶早餐",
+      "ingredient": "普通新月薯泥",
+      "qty": 1,
+      "confidence": "中",
+      "note": ""
+    },
+    {
+      "product": "普通金麦奶早餐",
+      "ingredient": "白糖",
+      "qty": 2,
+      "confidence": "中",
+      "note": ""
+    },
+    {
+      "product": "普通金麦奶早餐",
+      "ingredient": "醇厚的奶",
+      "qty": 2,
       "confidence": "中",
       "note": ""
     }

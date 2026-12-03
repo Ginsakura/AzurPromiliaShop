@@ -190,6 +190,8 @@ python build.py                                          :: 挂 icon 字段 + �
 | `alias` | 别名，用 `、` 分隔，参与搜索 |
 | `note` | 备注 |
 
+> 涨价终点（自身涨、但不向下游传导）不放在 CSV 里，而是写在 `assets/engine.js` 顶部的 `RISE_STOP_ITEMS`，目前只有 `木炭`：木材涨价时木炭自己从 1 涨到 2，但它合成的四种矿物锭不涨。之所以不进 CSV，是因为 `tools/apply_live.py` 按固定列清单重写 `items.csv`，新增列会被静默抹掉。
+
 > 标了 `涨后` 的条目，页面会按 `原价 = 标价 / (1 + 倍率)` 反算。等你补到真正的原价，把 `price` 换成原价、`price_basis` 改成 `原价` 即可（这一步做完，倍率怎么调都不会漂）。
 
 ### recipes.csv

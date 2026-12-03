@@ -109,13 +109,16 @@ def suggest(name: str, legal: set[str], limit: int = 5) -> list[str]:
     return out[:limit]
 
 
-def check_names(names: list[str], legal: set[str], label: str) -> list[str]:
+def check_names(names: list[str], legal: set[str], label: str,
+                families: set[str], groups: set[str]) -> list[str]:
     bad = [n for n in names if n not in legal]
     if bad:
         for n in bad:
             cands = suggest(n, legal)
             hint = "、".join(cands) if cands else "（无相近候选）"
-            print(f"[ERROR] {label}「{n}」不在合法名集合内（67 个家族名 + 11 个大类名）", file=sys.stderr)
+            # 数量按当次实际集合生成：新增/删除原材料后文案自动跟上，不留写死的数字
+            print(f"[ERROR] {label}「{n}」不在合法名集合内"
+                  f"（当前 {len(families)} 个家族名 + {len(groups)} 个大类名）", file=sys.stderr)
             print(f"        近似候选：{hint}", file=sys.stderr)
         raise SystemExit(2)
     # 保序去重
@@ -251,8 +254,8 @@ def main() -> int:
     if not today:
         fail("今日涨价材料为空：请用 --today 或 --from-file 提供至少一个名字")
 
-    today = check_names(today, legal, "今日材料")
-    tomorrow = check_names(tomorrow, legal, "明日材料")
+    today = check_names(today, legal, "今日材料", families, groups)
+    tomorrow = check_names(tomorrow, legal, "明日材料", families, groups)
 
     obj = build_payload(day, today, tomorrow)
     value = encode_payload(obj)

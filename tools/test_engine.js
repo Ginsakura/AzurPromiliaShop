@@ -41,6 +41,31 @@ near(r.cost, 5 * 3 * Math.ceil(1 * 1.35), 0.001, '木涨价后成本=5×3×ceil(
 near(r.sell, 119, 0.001, '售价仍是 119');
 ok(Array.isArray(r.risen) && r.risen.includes('木材'), '苗鸡木雕在木材涨价链上');
 
+console.log('== 涨价终点（木炭）==');
+// 游戏内实测：木材涨价时木炭自己会涨，但用它合成的矿物锭不涨
+const charcoal = c2.rows.find((x) => x.name === '木炭');
+ok(Array.isArray(charcoal.risen) && charcoal.risen.includes('木材'), '木炭自身仍随木材涨');
+near(charcoal.sell, 2, 0.001, '木炭售价=ceil(1×1.35)=2');
+near(charcoal.cost, 2, 0.001, '木炭成本=软木涨后价 2');
+const fengTong = c2.rows.find((x) => x.name === '风铜锭');
+ok(fengTong.risen === null, '木材涨价时风铜锭不标涨（木炭不往下游传导）');
+near(fengTong.cost, 8, 0.001, '风铜锭成本=风铜矿 2×3 + 木炭 2 = 8');
+const box = c2.rows.find((x) => x.name === '雕花首饰盒');
+ok(Array.isArray(box.risen) && box.risen.includes('木材'), '经软木板命中的手工品照常标涨');
+const horse = c2.rows.find((x) => x.name === '旋转小马音乐盒');
+ok(Array.isArray(horse.risen) && horse.risen.includes('木材'), '旋转小马音乐盒经硬木板仍标涨');
+const winder = c2.rows.find((x) => x.name === '浮音风铃');
+ok(winder.risen === null, '浮音风铃只经风铜锭->木炭，不再标涨');
+
+console.log('== 空铁矿改为原材料 ==');
+const ore = item('空铁矿');
+ok(!!ore && ore.category === '原材料', '空铁矿是原材料');
+ok(!model.hasRecipe('空铁矿'), '空铁矿没有配方');
+ok(!c2.rows.some((x) => x.name === '空铁矿'), '空铁矿不再出现在商品榜');
+const cMin = model.compute({ rate: 0.35, sellMode: 'all', risenGroups: ['矿物'], costUplift: true, lowestTier: true });
+near(cMin.rows.find((x) => x.name === '空铁锭').cost, 22, 0.001, '矿物日空铁锭成本=空铁矿 7×3 + 木炭 1 = 22');
+near(c2.rows.find((x) => x.name === '空铁锭').cost, 17, 0.001, '木材日空铁锭成本=空铁矿 5×3 + 木炭 2 = 17');
+
 console.log('== 只在链上加成 ==');
 const c3 = model.compute({ rate: 0.35, sellMode: 'chain', risenGroups: ['木材'] });
 near(c3.rows.find((x) => x.name === '苗鸡木雕').sell, 119, 0.001, '链上 -> 119');

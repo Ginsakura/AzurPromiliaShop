@@ -72,14 +72,15 @@ def main() -> int:
     ap.add_argument("--apply", action="store_true", help="写回 data/star_rates.json（自动备份）")
     args = ap.parse_args()
 
-    config = json.loads(CONFIG.read_text(encoding="utf-8")) if CONFIG.exists() else {}
+    # config.json 由手工编辑保存，通常是带 BOM 的 UTF-8；用 utf-8-sig 读才不会被 BOM 噎死
+    config = json.loads(CONFIG.read_text(encoding="utf-8-sig")) if CONFIG.exists() else {}
     prefixes = config.get("tier_prefixes") or ["普通", "优质", "卓越", "完美", "臻品"]
     tiers = list(range(1, len(prefixes) + 1))
 
     old = {}
     rates = dict(DEFAULT_RATES)
     if STAR.exists():
-        old_doc = json.loads(STAR.read_text(encoding="utf-8"))
+        old_doc = json.loads(STAR.read_text(encoding="utf-8-sig"))
         rates.update({str(k): float(v) for k, v in (old_doc.get("rates") or {}).items()})
         old = old_doc.get("override") or {}
     generic = [float(rates[str(t)]) for t in tiers]

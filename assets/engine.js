@@ -17,6 +17,12 @@
 
   var DEFAULT_TIER_PREFIXES = ['普通', '优质', '卓越', '稀有', '传说'];
 
+  // 涨价终点：物品自己可以随上游材料涨价，但不把涨价传给使用它的产物。
+  // 为什么硬编码而不放 items.csv：采集流水线 tools/apply_live.py 用固定列清单重写 CSV，
+  // 新增列会被静默抹掉，机制会在下一次并表时无声失效。
+  // 实测依据：木材涨价时木炭自己会涨（1 → 2），可四种矿物锭（配方里都带木炭×1）不涨。
+  var RISE_STOP_ITEMS = ['木炭'];
+
   function round(v, d) {
     if (v == null || !isFinite(v)) return null;
     var p = Math.pow(10, d == null ? 2 : d);
@@ -256,8 +262,13 @@
       return resolve(name);
     }
 
+    // 涨价终点清单在文件顶部（RISE_STOP_ITEMS）：自身照涨，但不向下游贡献。
+    var riseStop = new Set(RISE_STOP_ITEMS);
+
     var risenMemo = new Map();
-    function risenInfo(name, visiting) {
+    // 自身判定：自己的家族/大类命中，或任一原料给出了涨价贡献。
+    // 行的 ↑、售价加成（chain 口径）、涨价链筛选与计数都用这个视角。
+    function risenSelf(name, visiting) {
       if (risenMemo.has(name)) return risenMemo.get(name);
       var stack = visiting || new Set();
       if (stack.has(name)) return null;
@@ -271,13 +282,21 @@
       }
       var rec = model.recipeFor(name);
       for (var i = 0; i < rec.length; i++) {
-        var sub = risenInfo(resolve(rec[i].ingredient), stack);
+        // 原料按「贡献」取值：终点物品在这里返回空，涨价就此截断
+        var sub = riseSub(resolve(rec[i].ingredient), stack);
         if (sub) sub.forEach(function (g) { out.add(g); });
       }
       stack.delete(name);
       var val = out.size ? Array.from(out) : null;
       risenMemo.set(name, val);
       return val;
+    }
+
+    // 作为原料时的贡献：终点物品一律不给下游贡献（包括它自己被直接点名涨价的情况）。
+    // 只是「查表 + 转调」，所以 risenMemo 仍然只按物品名单键缓存，不存在两种视角互相污染。
+    function riseSub(name, visiting) {
+      if (riseStop.has(name)) return null;
+      return risenSelf(name, visiting);
     }
 
     var costMemo = new Map();
@@ -313,7 +332,7 @@
             subtotal: subtotal,
             complete: sub.complete,
             hasRecipe: sub.hasRecipe,
-            risen: risenInfo(ing),
+            risen: risenSelf(ing),   // 材料自己涨没涨，与产物行是否标涨无关
             note: rec[i].note || ''
           });
         }
@@ -323,7 +342,7 @@
         if (b == null) {
           res = { unit: null, complete: false, parts: [], hasRecipe: rec.length > 0, missing: [name] };
         } else {
-          var ri = risenInfo(name);
+          var ri = risenSelf(name);
           var mult = (costUplift && ri) ? 1 + rate : 1;
           var unit = mult > 1 ? Math.ceil(b * mult) : b;  // 涨价时按游戏显示值（向上取整）
           res = { unit: unit, complete: true, parts: [], hasRecipe: rec.length > 0,
@@ -338,7 +357,7 @@
     function sellPrice(name) {
       var b = basePrice(name);
       if (b == null) return null;
-      var ri = risenInfo(name);
+      var ri = risenSelf(name);
       var boosted = sellMode === 'all' ? true : !!ri;
       var mult = boosted ? 1 + rate : 1;
       // 涨价时游戏显示 ceil(原价×倍率)
@@ -407,7 +426,7 @@
       sameTierCost: sameTierCost,
       risenGroups: Array.from(risenGroups),
       basePrice: basePrice,
-      risenInfo: function (n) { return risenInfo(n); },
+      risenInfo: function (n) { return risenSelf(n); },
       unitCost: function (n) { return unitCost(n); },
       sellPrice: sellPrice
     };
@@ -452,6 +471,9 @@
       if (!it || it.price == null) return null;
       return it.basis === '涨后' ? it.price / (1 + rate) : it.price;
     }
+    // 摊料表用：判断「这个叶子原材料自己涨没涨」。
+    // 这里刻意不查 riseStop —— 摊料表要如实标出每种原料的现价状态（木炭确实涨到 2），
+    // 涨价终点的作用范围只到「产物行是否标涨」，改成本口径会让账算错。
     function isRisen(n, stack) {
       var st = stack || new Set();
       if (st.has(n)) return false;
