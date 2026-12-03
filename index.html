@@ -20,9 +20,27 @@
     </div>
   </div>
   <div class="header-meta">
-    <span class="stamp"><i class="live-dot"></i>数据版本 <b id="buildTime">—</b></span>
+    <span class="stamp"><i class="live-dot"></i>当前时间 <b id="clock">—</b></span>
     <button class="btn ghost" id="btnGuide" type="button">口径说明</button>
     <button class="btn primary" id="btnReset" type="button">恢复今日行情</button>
+    <details class="gh-wrap">
+      <summary class="gh-trigger" aria-label="GitHub 仓库与反馈" title="GitHub 仓库与反馈">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false">
+          <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
+        </svg>
+      </summary>
+      <div class="gh-bubble" role="group" aria-label="GitHub 与反馈">
+        <a href="https://github.com/Ginsakura/AzurPromiliaShop" target="_blank" rel="noopener noreferrer">
+          <b>GitHub 仓库</b><span>Ginsakura/AzurPromiliaShop</span>
+        </a>
+        <a href="https://github.com/Ginsakura/AzurPromiliaShop/issues/new?title=%5BBug%5D%20" target="_blank" rel="noopener noreferrer">
+          <b>反馈 bug 点此</b><span>遇到报错、显示异常</span>
+        </a>
+        <a href="https://github.com/Ginsakura/AzurPromiliaShop/issues/new?title=%5B%E6%95%B0%E6%8D%AE%5D%20" target="_blank" rel="noopener noreferrer">
+          <b>数据补充协助点此</b><span>补价格、配方、截图</span>
+        </a>
+      </div>
+    </details>
   </div>
 </header>
 
@@ -111,10 +129,10 @@
         <input type="search" id="search" placeholder="搜商品 / 材料 / 别名…" autocomplete="off">
       </div>
       <div class="tabs" id="tabs">
-        <button type="button" data-cat="all" class="on">全部</button>
+        <button type="button" data-cat="all">全部</button>
         <button type="button" data-cat="成品">成品</button>
         <button type="button" data-cat="半成品">半成品</button>
-        <button type="button" data-cat="risen">涨价链</button>
+        <button type="button" data-cat="risen" class="on">涨价链</button>
       </div>
       <select class="sort" id="sort" aria-label="排序">
         <option value="ratio">按利润比 ↓</option>
@@ -176,6 +194,9 @@
           <div class="pill-list" id="pendingPrice"></div>
         </div>
       </div>
+      <div class="pending-meta">
+        <span>数据版本 <b id="buildTime">—</b></span>
+      </div>
     </section>
   </section>
 </div>
@@ -212,9 +233,9 @@
       <li><b>利润比</b> = 售价 ÷ 成本；毛利 = 售价 − 成本；毛利率 = 毛利 ÷ 售价。成本算不全的商品不参与排名（显示为 —）。</li>
       <li><b>制造源 / 星级</b>：只决定「看哪些商品」，不影响任何数字。点某个工位 = 只看它，再点一下取消；「全部」恢复全选，可以多选。星级对所有工位生效：★～★★★★★ 只出对应档位，<b>☆</b> 是单独一档「没有星级」（手工／纺织／制革／熔炉制品、盐、部分特调菜）。</li>
       <li><b>分类</b>：<code>group</code> 是物品所属的类别——原材料归材料（作物 / 制造作物 / 黄金作物 / 肉蛋奶 / 花卉 / 食材 / 矿物 / 石材 / 奇波素材 / 木材 / 皮），成品半成品归产品（料理 / 料理半成品 / 工艺品 / 矿石制品 / 织物和皮革）。<code>station</code> 是工位（烹饪 / 手工 / 磨坊 / 纺织 / 制革 / 熔炉），「制造源」筛选读的就是它；<code>kind</code> 是次级标签。改分类请直接改 <code>data/items.csv</code> 的 <code>group</code> / <code>station</code> 列。</li>
-      <li><b>涨价材料快捷更新</b>：行情按钮右边的 <b>✎</b> 把当前勾选的涨价材料存进该按钮（存浏览器本地，不写回 CSV）；「恢复默认」回到 <code>data/config.json</code> 里的定义。</li>
+      <li><b>涨价材料快捷更新</b>：「今日行情 / 明日预告」从远端拉取对应日期，按钮第二行显示日期 <code>YYYY-MM-DD</code>，拉不到时显示「无数据」；手动点选后当天以你的选择为准，点「重新拉取行情」回到远端今日。</li>
     </ul>
-    <p style="color:var(--ink-3);font-size:12px">提示：页面上的选择会记在浏览器本地，下次打开还在。</p>
+    <p style="color:var(--ink-3);font-size:12px">提示：页面上的选择只在本次打开有效，刷新后恢复默认。</p>
     <div class="close-row"><button class="btn primary" id="guideClose" type="button">知道了</button></div>
   </div>
 </div>

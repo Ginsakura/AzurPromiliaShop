@@ -1,7 +1,7 @@
 # star-filter Specification
 
 ## Purpose
-TBD - created by archiving change star-filter-tier-axis. Update Purpose after archive.
+按星级筛选商品表格：覆盖所有制造源、无星级单独成档、档位计数与表格自洽、详情抽屉标注星级，并明确选择只保存在当前页面内存中。
 
 ## Requirements
 
@@ -80,16 +80,16 @@ TBD - created by archiving change star-filter-tier-axis. Update Purpose after ar
 - **WHEN** 用户打开「臻品金麦面粉」（5★）的详情抽屉
 - **THEN** 星级推算表中只有 ★★★★★ 那一行标着「当前」
 
-### Requirement: 筛选状态的持久化与迁移
+### Requirement: 星级选择只保存在内存
 
-系统 MUST 把星级选择写入浏览器本地存储并在刷新后恢复；MUST 兼容旧版本以 `cookStars` 键保存的选择并迁移到新键 `starSel`；旧值损坏或类型不符时 MUST 回落到「全部」。
+系统 MUST 只把星级选择保存在当前页面内存中，MUST NOT 使用 `localStorage` / `sessionStorage` 等浏览器存储；刷新或重新打开页面后 MUST 回到「全部」。
 
-#### Scenario: 旧状态迁移
+#### Scenario: 刷新后回到全部
 
-- **WHEN** 本地存储里只有旧键 `cookStars: [1]`，没有 `starSel`
-- **THEN** 页面加载后按「1★」生效，并以 `starSel` 写回
+- **WHEN** 用户点选「★」后刷新页面
+- **THEN** 星级筛选恢复为「全部」，表格显示所有商品
 
-#### Scenario: 旧值损坏
+#### Scenario: 不写浏览器存储
 
-- **WHEN** 本地存储中的 `cookStars` 不是数组也不是 `"*"`
-- **THEN** 星级选择回落到「全部」，页面正常渲染
+- **WHEN** 用户在页面上切换任意星级档位
+- **THEN** 浏览器本地存储中不出现该选择，页面也不读取旧版本留下的 `cookStars` / `starSel`

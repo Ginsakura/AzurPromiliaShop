@@ -14,7 +14,6 @@
     return;
   }
 
-  var STORE = 'ap-shop-state-v1';
   var OVER_HTTP = location.protocol === 'http:' || location.protocol === 'https:';
   // 涨价行情的四个来源状态：远端命中 / 远端缺当日数据 / 用户手动点选 / 未与远端同步
   var RISE_SOURCES = ['remote', 'remote-empty', 'manual', 'local'];
@@ -43,6 +42,7 @@
     return n > 0 ? '★'.repeat(Math.min(n, 5)) : '☆';
   };
 
+  // 状态只存在内存里：每次加载都从默认值开始，不读写任何浏览器存储。
   function loadState() {
     var base = {
       rate: typeof cfg.riseRate === 'number' ? cfg.riseRate : 0.35,
@@ -54,23 +54,13 @@
       risenSource: 'local',   // remote / remote-empty / manual / local
       risenDate: null,        // 该行情适用的 UTC+8 日期键 YYYYMMDD
       riseScope: 'today',     // today / tomorrow：当前展示今日行情还是明日预告
-      cat: 'all',
+      cat: 'risen',
       sort: 'ratio',
       dir: 'desc',
       search: '',
       sources: '*',        // '*' = 全部；否则是选中的制造源数组
       starSel: '*'         // '*' = 全部；否则是选中的星级数组（0 = 没有星级）
     };
-    try {
-      var saved = JSON.parse(localStorage.getItem(STORE) || 'null');
-      if (saved && typeof saved === 'object') {
-        Object.keys(base).forEach(function (k) {
-          if (saved[k] !== undefined && saved[k] !== null) base[k] = saved[k];
-        });
-        // 旧版本的键叫 cookStars，语义就是「星级选择」，读到就迁到 starSel
-        if (saved.starSel === undefined && saved.cookStars !== undefined) base.starSel = saved.cookStars;
-      }
-    } catch (e) { /* 忽略损坏的本地状态 */ }
     if (base.sources !== '*' && !Array.isArray(base.sources)) base.sources = '*';
     if (base.starSel !== '*' && (!Array.isArray(base.starSel) || !base.starSel.length)) base.starSel = '*';
     if (base.riseScope !== 'today' && base.riseScope !== 'tomorrow') base.riseScope = 'today';
@@ -80,7 +70,8 @@
     return base;
   }
   function saveState() {
-    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* 隐私模式忽略 */ }
+    // 不使用 Web Storage：状态只保存在内存里，刷新即恢复默认。
+    // 保留空实现，避免逐个改动现有交互里的调用点。
   }
 
   /* ---------------- 涨价行情：DoH 读取层 ---------------- */
@@ -164,25 +155,31 @@
 
   /* ---------------- 涨价行情：状态机与横幅 ---------------- */
   var riseNote = null;   // 顶部横幅的补充说明（拉取失败时用）
+  var riseDays = { today: null, tomorrow: null };  // 最近一次远端返回的日期与条目数，用于按钮副标题
 
   function applyRise(remote, scope, force) {
     // remote = 解码后的对象；抛错或为 null 视为「拉取失败」，保持原状态不动
     var today = utc8Key(0);
     var tomorrow = utc8Key(1);
+    var todayNames = remote && remote[today];
+    var tomorrowNames = remote && remote[tomorrow];
+    riseDays.today = { key: today, count: Array.isArray(todayNames) ? todayNames.length : 0 };
+    riseDays.tomorrow = { key: tomorrow, count: Array.isArray(tomorrowNames) ? tomorrowNames.length : 0 };
     var want = (scope === 'today' || scope === 'tomorrow')
       ? scope
       : (state.riseScope === 'tomorrow' ? 'tomorrow' : 'today');
-    var names = remote && remote[want === 'tomorrow' ? tomorrow : today];
+    var names = want === 'tomorrow' ? tomorrowNames : todayNames;
 
     if (want === 'tomorrow' && (!Array.isArray(names) || !names.length)) {
       // 远端只写今天与明天；明天的键还没更新时，显式点击给出提示，不套固定组合
-      if (force) { toast('远端还没有明日行情'); renderRiseBanner(); return; }
+      if (force) { toast('远端还没有明日行情'); renderPresets(); renderRiseBanner(); return; }
       want = 'today';
-      names = remote && remote[today];
+      names = todayNames;
     }
 
     // 当天的手动选择优先：用户点过就以他点的为准；显式点「今日行情」时 force 覆盖
     if (want === 'today' && !force && state.risenSource === 'manual' && state.risenDate === today) {
+      renderPresets();
       renderRiseBanner();
       return;
     }
@@ -275,17 +272,34 @@
     }
     return false;
   }
+  var clockTimer = null;
+  // 待补数据底部的当前时间：浏览器本地时区，每秒刷新。
+  function startClock() {
+    var el = $('clock');
+    if (!el) return;
+    function pad(n) { return n < 10 ? '0' + n : String(n); }
+    function tick() {
+      var d = new Date();
+      el.textContent = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+        ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+    }
+    tick();
+    if (clockTimer) clearInterval(clockTimer);
+    clockTimer = setInterval(tick, 1000);
+  }
+
   /* ---------------- 启动 ---------------- */
   function start(data) {
     DATA = data;
     model = Engine.createModel(DATA);
     cfg = DATA.config || {};
     state = loadState();
-    saveState();   // 旧键 cookStars 已在 loadState 里迁到 starSel，这里立刻写回，避免每次加载重迁
+    saveState();   // 空实现：状态不落盘，刷新后回到默认
 
     $('pageTitle').textContent = cfg.title || '集市利润台';
     $('pageSubtitle').textContent = cfg.subtitle || '售价 / 成本 实时比值';
     $('buildTime').textContent = (DATA.meta && DATA.meta.builtAt) || '—';
+    startClock();
 
     bindRate();
     bindSeg();
@@ -294,6 +308,7 @@
     bindFilters();
     bindDrawer();
     bindGuide();
+    bindHeaderBubble();
     buildChips();
     renderStatus();
     renderPending();
@@ -479,9 +494,16 @@
   function renderPresets() {
     var scope = state.riseScope === 'tomorrow' ? 'tomorrow' : 'today';
     var active = function (s) { return scope === s ? ' on' : ''; };
+    var dateHtml = function (info) {
+      var k = info && String(info.key || '');
+      if (!info || !info.count || !/^\d{8}$/.test(k)) {
+        return '<span class="scope-date is-empty">无数据</span>';
+      }
+      return '<span class="scope-date">' + k.slice(0, 4) + '-' + k.slice(4, 6) + '-' + k.slice(6, 8) + '</span>';
+    };
     var html = '<div class="chip-action-row scope-row">';
-    html += '<button type="button" data-rise-scope="today" class="scope' + active('today') + '" aria-pressed="' + (scope === 'today') + '" title="从远端拉取今天的涨价行情">今日行情</button>';
-    html += '<button type="button" data-rise-scope="tomorrow" class="scope' + active('tomorrow') + '" aria-pressed="' + (scope === 'tomorrow') + '" title="从远端拉取明天的涨价行情（预览）">明日预告</button>';
+    html += '<button type="button" data-rise-scope="today" class="scope' + active('today') + '" aria-pressed="' + (scope === 'today') + '" title="从远端拉取今天的涨价行情"><span class="scope-title">今日行情</span>' + dateHtml(riseDays.today) + '</button>';
+    html += '<button type="button" data-rise-scope="tomorrow" class="scope' + active('tomorrow') + '" aria-pressed="' + (scope === 'tomorrow') + '" title="从远端拉取明天的涨价行情（预览）"><span class="scope-title">明日预告</span>' + dateHtml(riseDays.tomorrow) + '</button>';
     html += '</div><div class="chip-action-row action-row">';
     html += '<button type="button" data-preset="__clear" title="清空当前涨价材料">清空</button>';
     // 手动接管或明日预览时，给一个明确的「回到远端今日」出口
@@ -1114,6 +1136,28 @@
     });
   }
   function closeGuide() { $('guideModal').classList.remove('open'); }
+
+  /* ---------------- GitHub 入口气泡 ---------------- */
+  function bindHeaderBubble() {
+    var wrap = document.querySelector('.gh-wrap');
+    if (!wrap) return;
+    var summary = wrap.querySelector('summary');
+    if (!summary) return;
+    if (wrap.dataset.bound === '1') return;
+    wrap.dataset.bound = '1';
+    document.addEventListener('click', function (e) {
+      if (wrap.open && !wrap.contains(e.target)) wrap.open = false;
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && wrap.open) {
+        wrap.open = false;
+        summary.focus();
+      }
+    });
+    wrap.addEventListener('click', function (e) {
+      if (e.target.closest('a')) wrap.open = false;
+    });
+  }
 
   var toastTimer = null;
   function toast(msg) {

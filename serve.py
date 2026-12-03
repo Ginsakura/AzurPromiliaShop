@@ -54,11 +54,11 @@ def payload() -> dict:
     except json.JSONDecodeError:
         warnings = []
 
-    cfg = json.loads(CONFIG.read_text(encoding="utf-8")) if CONFIG.exists() else {}
+    cfg = json.loads(CONFIG.read_text(encoding="utf-8-sig")) if CONFIG.exists() else {}
     star = {}
     star_path = CONFIG.parent / "star_rates.json"
     if star_path.exists():
-        star = json.loads(star_path.read_text(encoding="utf-8"))
+        star = json.loads(star_path.read_text(encoding="utf-8-sig"))
     return {
         "meta": {
             "builtAt": meta.get("built_at", ""),
@@ -102,8 +102,18 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def end_headers(self):
+        # 缓存策略：页面 / 脚本 / 数据 / 样式不缓存；图片缓存 7 天。
+        # GitHub Pages 不支持自定义响应头，线上行为见 README。
         if not self.path.startswith("/api/"):
-            self.send_header("Cache-Control", "no-cache, must-revalidate")
+            path = urlparse(self.path).path.lower()
+            if path.endswith((".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".ico")):
+                self.send_header("Cache-Control", "public, max-age=604800")
+            elif path in ("", "/") or path.endswith("/") or path.endswith((".html", ".js", ".json", ".css")):
+                self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+                self.send_header("Pragma", "no-cache")
+                self.send_header("Expires", "0")
+            else:
+                self.send_header("Cache-Control", "no-cache, must-revalidate")
         super().end_headers()
 
     def do_GET(self):

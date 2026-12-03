@@ -5,10 +5,10 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   return {
   "meta": {
-    "builtAt": "2026-12-02 09:25",
+    "builtAt": "2026-12-03 13:00",
     "source": "data/items.csv + data/recipes.csv",
-    "itemCount": 373,
-    "recipeCount": 172,
+    "itemCount": 381,
+    "recipeCount": 179,
     "warnings": [
       "「卓越水灵瓜」有价格口径「原价」但没有价格，已按未知处理",
       "「完美脆心红萝」有价格口径「原价」但没有价格，已按未知处理",
@@ -18,10 +18,13 @@
       "「完美糖心包菜」有价格口径「原价」但没有价格，已按未知处理",
       "「完美水灵瓜」有价格口径「原价」但没有价格，已按未知处理",
       "「臻品脆心红萝」有价格口径「原价」但没有价格，已按未知处理",
-      "「臻品丰盈玉米」有价格口径「原价」但没有价格，已按未知处理",
       "「臻品狼椒」有价格口径「原价」但没有价格，已按未知处理",
       "「臻品糖心包菜」有价格口径「原价」但没有价格，已按未知处理",
       "「臻品新月薯」有价格口径「原价」但没有价格，已按未知处理",
+      "「优质蜂蜜松饼」有价格口径「原价」但没有价格，已按未知处理",
+      "「卓越蜂蜜松饼」有价格口径「原价」但没有价格，已按未知处理",
+      "「完美蜂蜜松饼」有价格口径「原价」但没有价格，已按未知处理",
+      "「臻品蜂蜜松饼」有价格口径「原价」但没有价格，已按未知处理",
       "「卓越水灵瓜」缺价格",
       "「完美脆心红萝」缺价格",
       "「完美丰盈玉米」缺价格",
@@ -30,10 +33,13 @@
       "「完美糖心包菜」缺价格",
       "「完美水灵瓜」缺价格",
       "「臻品脆心红萝」缺价格",
-      "「臻品丰盈玉米」缺价格",
       "「臻品狼椒」缺价格",
       "「臻品糖心包菜」缺价格",
-      "「臻品新月薯」缺价格"
+      "「臻品新月薯」缺价格",
+      "「优质蜂蜜松饼」缺价格",
+      "「卓越蜂蜜松饼」缺价格",
+      "「完美蜂蜜松饼」缺价格",
+      "「臻品蜂蜜松饼」缺价格"
     ]
   },
   "config": {
@@ -2905,6 +2911,36 @@
       "icon": null
     },
     {
+      "name": "耀目的狼椒",
+      "category": "原材料",
+      "tier": 0,
+      "group": "黄金作物",
+      "station": "",
+      "kind": "",
+      "price": 4100,
+      "basis": "原价",
+      "confidence": "中",
+      "source": "",
+      "alias": [],
+      "note": "",
+      "icon": null
+    },
+    {
+      "name": "耀目的红茄",
+      "category": "原材料",
+      "tier": 0,
+      "group": "黄金作物",
+      "station": "",
+      "kind": "",
+      "price": 5500,
+      "basis": "原价",
+      "confidence": "中",
+      "source": "",
+      "alias": [],
+      "note": "",
+      "icon": null
+    },
+    {
       "name": "移形软壳",
       "category": "原材料",
       "tier": 0,
@@ -3632,8 +3668,8 @@
       "group": "作物",
       "station": "",
       "kind": "",
-      "price": null,
-      "basis": "未知",
+      "price": 10,
+      "basis": "原价",
       "confidence": "中",
       "source": "",
       "alias": [],
@@ -6264,6 +6300,96 @@
       "alias": [],
       "note": "",
       "icon": null
+    },
+    {
+      "name": "普通蜂蜜松饼",
+      "category": "成品",
+      "tier": 1,
+      "group": "料理",
+      "station": "烹饪",
+      "kind": "",
+      "price": 125,
+      "basis": "原价",
+      "confidence": "中",
+      "source": "",
+      "alias": [],
+      "note": "",
+      "icon": null
+    },
+    {
+      "name": "优质蜂蜜松饼",
+      "category": "成品",
+      "tier": 2,
+      "group": "料理",
+      "station": "烹饪",
+      "kind": "",
+      "price": null,
+      "basis": "未知",
+      "confidence": "中",
+      "source": "",
+      "alias": [],
+      "note": "",
+      "icon": null
+    },
+    {
+      "name": "卓越蜂蜜松饼",
+      "category": "成品",
+      "tier": 3,
+      "group": "料理",
+      "station": "烹饪",
+      "kind": "",
+      "price": null,
+      "basis": "未知",
+      "confidence": "中",
+      "source": "",
+      "alias": [],
+      "note": "",
+      "icon": null
+    },
+    {
+      "name": "完美蜂蜜松饼",
+      "category": "成品",
+      "tier": 4,
+      "group": "料理",
+      "station": "烹饪",
+      "kind": "",
+      "price": null,
+      "basis": "未知",
+      "confidence": "中",
+      "source": "",
+      "alias": [],
+      "note": "",
+      "icon": null
+    },
+    {
+      "name": "臻品蜂蜜松饼",
+      "category": "成品",
+      "tier": 5,
+      "group": "料理",
+      "station": "烹饪",
+      "kind": "",
+      "price": null,
+      "basis": "未知",
+      "confidence": "中",
+      "source": "",
+      "alias": [],
+      "note": "",
+      "icon": null
+    },
+    {
+      "name": "飞燕舒芙蕾",
+      "category": "成品",
+      "tier": 0,
+      "group": "料理",
+      "station": "烹饪",
+      "kind": "",
+      "price": 30,
+      "basis": "原价",
+      "confidence": "中",
+      "source": "",
+      "alias": [],
+      "note": "",
+      "icon": null
     }
   ],
   "recipes": [
@@ -7468,6 +7594,55 @@
       "product": "彩窗装饰",
       "ingredient": "空铁锭",
       "qty": 5,
+      "confidence": "中",
+      "note": ""
+    },
+    {
+      "product": "普通蜂蜜松饼",
+      "ingredient": "普通金麦面粉",
+      "qty": 5,
+      "confidence": "中",
+      "note": ""
+    },
+    {
+      "product": "普通蜂蜜松饼",
+      "ingredient": "蜜汁",
+      "qty": 2,
+      "confidence": "中",
+      "note": ""
+    },
+    {
+      "product": "普通蜂蜜松饼",
+      "ingredient": "新鲜的蛋",
+      "qty": 2,
+      "confidence": "中",
+      "note": ""
+    },
+    {
+      "product": "普通蜂蜜松饼",
+      "ingredient": "醇厚的奶",
+      "qty": 1,
+      "confidence": "中",
+      "note": ""
+    },
+    {
+      "product": "飞燕舒芙蕾",
+      "ingredient": "飞燕花",
+      "qty": 2,
+      "confidence": "中",
+      "note": null
+    },
+    {
+      "product": "飞燕舒芙蕾",
+      "ingredient": "新鲜的蛋",
+      "qty": 2,
+      "confidence": "中",
+      "note": ""
+    },
+    {
+      "product": "飞燕舒芙蕾",
+      "ingredient": "醇厚的奶",
+      "qty": 1,
       "confidence": "中",
       "note": ""
     }
