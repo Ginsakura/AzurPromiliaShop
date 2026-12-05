@@ -8,6 +8,12 @@
 
 ## 快速开始
 
+本项目已使用 GitHub Pages 分发,
+
+访问此页面即可立即开始使用 [https://shop.azurpromilia.gakutada.cn/](https://shop.azurpromilia.gakutada.cn/)
+
+以下为本地部署方式: 
+
 ```bat
 :: 方式一：双击 start.bat（自动 build + 起本地服务 + 开浏览器）
 :: 方式二：手动
