@@ -5,37 +5,24 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   return {
   "meta": {
-    "builtAt": "2026-12-04 00:39",
+    "builtAt": "2026-12-08 19:22",
     "source": "data/items.csv + data/recipes.csv",
-    "itemCount": 386,
-    "recipeCount": 182,
+    "itemCount": 398,
+    "recipeCount": 195,
     "warnings": [
-      "「完美脆心红萝」有价格口径「原价」但没有价格，已按未知处理",
-      "「完美丰盈玉米」有价格口径「原价」但没有价格，已按未知处理",
-      "「完美红茄」有价格口径「原价」但没有价格，已按未知处理",
-      "「完美狼椒」有价格口径「原价」但没有价格，已按未知处理",
-      "「完美糖心包菜」有价格口径「原价」但没有价格，已按未知处理",
-      "「臻品脆心红萝」有价格口径「原价」但没有价格，已按未知处理",
-      "「臻品狼椒」有价格口径「原价」但没有价格，已按未知处理",
-      "「臻品糖心包菜」有价格口径「原价」但没有价格，已按未知处理",
-      "「臻品新月薯」有价格口径「原价」但没有价格，已按未知处理",
-      "「优质蜂蜜松饼」有价格口径「原价」但没有价格，已按未知处理",
-      "「卓越蜂蜜松饼」有价格口径「原价」但没有价格，已按未知处理",
-      "「完美蜂蜜松饼」有价格口径「原价」但没有价格，已按未知处理",
-      "「臻品蜂蜜松饼」有价格口径「原价」但没有价格，已按未知处理",
       "「完美脆心红萝」缺价格",
       "「完美丰盈玉米」缺价格",
-      "「完美红茄」缺价格",
       "「完美狼椒」缺价格",
-      "「完美糖心包菜」缺价格",
       "「臻品脆心红萝」缺价格",
       "「臻品狼椒」缺价格",
+      "「臻品派派」缺价格",
       "「臻品糖心包菜」缺价格",
-      "「臻品新月薯」缺价格",
-      "「优质蜂蜜松饼」缺价格",
-      "「卓越蜂蜜松饼」缺价格",
-      "「完美蜂蜜松饼」缺价格",
-      "「臻品蜂蜜松饼」缺价格"
+      "「凝辉吊坠」是成品但缺配方（无法计算成本）",
+      "「凝辉吊坠」缺价格",
+      "「优质红茄烘蛋」缺价格",
+      "「卓越红茄烘蛋」缺价格",
+      "「完美红茄烘蛋」缺价格",
+      "「臻品红茄烘蛋」缺价格"
     ]
   },
   "config": {
@@ -602,7 +589,7 @@
       "source": "",
       "alias": [],
       "note": "",
-      "icon": null
+      "icon": "data/avatars/空铁锭.png"
     },
     {
       "name": "木炭",
@@ -3530,6 +3517,21 @@
       "icon": "data/avatars/优质水灵瓜.png"
     },
     {
+      "name": "卓越派派",
+      "category": "原材料",
+      "tier": 4,
+      "group": "作物",
+      "station": "",
+      "kind": "",
+      "price": 18,
+      "basis": "原价",
+      "confidence": "中",
+      "source": "",
+      "alias": [],
+      "note": "",
+      "icon": "data/avatars/优质派派.png"
+    },
+    {
       "name": "完美脆心红萝",
       "category": "原材料",
       "tier": 4,
@@ -3566,8 +3568,8 @@
       "group": "作物",
       "station": "",
       "kind": "",
-      "price": null,
-      "basis": "未知",
+      "price": 32,
+      "basis": "原价",
       "confidence": "中",
       "source": "",
       "alias": [],
@@ -3605,14 +3607,29 @@
       "icon": "data/avatars/优质狼椒.png"
     },
     {
+      "name": "完美派派",
+      "category": "原材料",
+      "tier": 4,
+      "group": "作物",
+      "station": "",
+      "kind": "",
+      "price": 24,
+      "basis": "原价",
+      "confidence": "中",
+      "source": "",
+      "alias": [],
+      "note": "",
+      "icon": "data/avatars/优质派派.png"
+    },
+    {
       "name": "完美糖心包菜",
       "category": "原材料",
       "tier": 4,
       "group": "作物",
       "station": "",
       "kind": "",
-      "price": null,
-      "basis": "未知",
+      "price": 16,
+      "basis": "原价",
       "confidence": "中",
       "source": "",
       "alias": [],
@@ -3725,6 +3742,21 @@
       "icon": "data/avatars/优质狼椒.png"
     },
     {
+      "name": "臻品派派",
+      "category": "原材料",
+      "tier": 4,
+      "group": "作物",
+      "station": "",
+      "kind": "",
+      "price": null,
+      "basis": "未知",
+      "confidence": "中",
+      "source": "",
+      "alias": [],
+      "note": "",
+      "icon": "data/avatars/优质派派.png"
+    },
+    {
       "name": "臻品糖心包菜",
       "category": "原材料",
       "tier": 5,
@@ -3746,8 +3778,8 @@
       "group": "作物",
       "station": "",
       "kind": "",
-      "price": null,
-      "basis": "未知",
+      "price": 20,
+      "basis": "原价",
       "confidence": "中",
       "source": "",
       "alias": [],
@@ -6257,7 +6289,7 @@
       "source": "",
       "alias": [],
       "note": "",
-      "icon": null
+      "icon": "data/avatars/灵角摆饰.png"
     },
     {
       "name": "旋转小马音乐盒",
@@ -6272,7 +6304,7 @@
       "source": "",
       "alias": [],
       "note": "",
-      "icon": null
+      "icon": "data/avatars/旋转小马音乐盒.png"
     },
     {
       "name": "铁艺花园雕塑",
@@ -6287,7 +6319,7 @@
       "source": "",
       "alias": [],
       "note": "",
-      "icon": null
+      "icon": "data/avatars/铁艺花园雕塑.png"
     },
     {
       "name": "彩窗装饰",
@@ -6302,7 +6334,7 @@
       "source": "",
       "alias": [],
       "note": "",
-      "icon": null
+      "icon": "data/avatars/彩窗装饰.png"
     },
     {
       "name": "普通蜂蜜松饼",
@@ -6326,8 +6358,8 @@
       "group": "料理",
       "station": "烹饪",
       "kind": "",
-      "price": null,
-      "basis": "未知",
+      "price": 188,
+      "basis": "原价",
       "confidence": "中",
       "source": "",
       "alias": [],
@@ -6341,8 +6373,8 @@
       "group": "料理",
       "station": "烹饪",
       "kind": "",
-      "price": null,
-      "basis": "未知",
+      "price": 238,
+      "basis": "原价",
       "confidence": "中",
       "source": "",
       "alias": [],
@@ -6356,8 +6388,8 @@
       "group": "料理",
       "station": "烹饪",
       "kind": "",
-      "price": null,
-      "basis": "未知",
+      "price": 300,
+      "basis": "原价",
       "confidence": "中",
       "source": "",
       "alias": [],
@@ -6371,8 +6403,8 @@
       "group": "料理",
       "station": "烹饪",
       "kind": "",
-      "price": null,
-      "basis": "未知",
+      "price": 350,
+      "basis": "原价",
       "confidence": "中",
       "source": "",
       "alias": [],
@@ -6468,6 +6500,141 @@
       "alias": [],
       "note": "",
       "icon": null
+    },
+    {
+      "name": "新芽塔香",
+      "category": "成品",
+      "tier": 0,
+      "group": "工艺品",
+      "station": "手工",
+      "kind": "",
+      "price": 260,
+      "basis": "原价",
+      "confidence": "中",
+      "source": "",
+      "alias": [],
+      "note": "",
+      "icon": "data/avatars/新芽塔香.png"
+    },
+    {
+      "name": "锋喙契印",
+      "category": "成品",
+      "tier": 0,
+      "group": "工艺品",
+      "station": "手工",
+      "kind": "",
+      "price": 280,
+      "basis": "原价",
+      "confidence": "中",
+      "source": "",
+      "alias": [],
+      "note": "",
+      "icon": "data/avatars/锋喙契印.png"
+    },
+    {
+      "name": "三花露",
+      "category": "成品",
+      "tier": 0,
+      "group": "料理",
+      "station": "烹饪",
+      "kind": "",
+      "price": 120,
+      "basis": "原价",
+      "confidence": "中",
+      "source": "",
+      "alias": [],
+      "note": "",
+      "icon": null
+    },
+    {
+      "name": "凝辉吊坠",
+      "category": "成品",
+      "tier": 0,
+      "group": "工艺品",
+      "station": "手工",
+      "kind": "",
+      "price": null,
+      "basis": "未知",
+      "confidence": "中",
+      "source": "",
+      "alias": [],
+      "note": "",
+      "icon": null
+    },
+    {
+      "name": "普通红茄烘蛋",
+      "category": "成品",
+      "tier": 1,
+      "group": "料理",
+      "station": "烹饪",
+      "kind": "",
+      "price": 384,
+      "basis": "原价",
+      "confidence": "中",
+      "source": "",
+      "alias": [],
+      "note": "",
+      "icon": "data/avatars/普通红茄烘蛋.png"
+    },
+    {
+      "name": "优质红茄烘蛋",
+      "category": "成品",
+      "tier": 2,
+      "group": "料理",
+      "station": "烹饪",
+      "kind": "",
+      "price": null,
+      "basis": "未知",
+      "confidence": "中",
+      "source": "",
+      "alias": [],
+      "note": "",
+      "icon": "data/avatars/普通红茄烘蛋.png"
+    },
+    {
+      "name": "卓越红茄烘蛋",
+      "category": "成品",
+      "tier": 3,
+      "group": "料理",
+      "station": "烹饪",
+      "kind": "",
+      "price": null,
+      "basis": "未知",
+      "confidence": "中",
+      "source": "",
+      "alias": [],
+      "note": "",
+      "icon": "data/avatars/普通红茄烘蛋.png"
+    },
+    {
+      "name": "完美红茄烘蛋",
+      "category": "成品",
+      "tier": 4,
+      "group": "料理",
+      "station": "烹饪",
+      "kind": "",
+      "price": null,
+      "basis": "未知",
+      "confidence": "中",
+      "source": "",
+      "alias": [],
+      "note": "",
+      "icon": "data/avatars/普通红茄烘蛋.png"
+    },
+    {
+      "name": "臻品红茄烘蛋",
+      "category": "成品",
+      "tier": 5,
+      "group": "料理",
+      "station": "烹饪",
+      "kind": "",
+      "price": null,
+      "basis": "未知",
+      "confidence": "中",
+      "source": "",
+      "alias": [],
+      "note": "",
+      "icon": "data/avatars/普通红茄烘蛋.png"
     }
   ],
   "recipes": [
@@ -7742,6 +7909,97 @@
       "product": "普通金麦奶早餐",
       "ingredient": "醇厚的奶",
       "qty": 2,
+      "confidence": "中",
+      "note": ""
+    },
+    {
+      "product": "新芽塔香",
+      "ingredient": "本质之砂",
+      "qty": 5,
+      "confidence": "中",
+      "note": ""
+    },
+    {
+      "product": "新芽塔香",
+      "ingredient": "软木",
+      "qty": 1,
+      "confidence": "中",
+      "note": ""
+    },
+    {
+      "product": "新芽塔香",
+      "ingredient": "坚岩砖",
+      "qty": 1,
+      "confidence": "中",
+      "note": ""
+    },
+    {
+      "product": "锋喙契印",
+      "ingredient": "锋锐利喙",
+      "qty": 5,
+      "confidence": "中",
+      "note": ""
+    },
+    {
+      "product": "锋喙契印",
+      "ingredient": "镜铁锭",
+      "qty": 1,
+      "confidence": "中",
+      "note": ""
+    },
+    {
+      "product": "三花露",
+      "ingredient": "金露花",
+      "qty": 3,
+      "confidence": "中",
+      "note": ""
+    },
+    {
+      "product": "三花露",
+      "ingredient": "飞燕花",
+      "qty": 3,
+      "confidence": "中",
+      "note": ""
+    },
+    {
+      "product": "三花露",
+      "ingredient": "岚灵花",
+      "qty": 3,
+      "confidence": "中",
+      "note": ""
+    },
+    {
+      "product": "三花露",
+      "ingredient": "蜜汁",
+      "qty": 3,
+      "confidence": "中",
+      "note": ""
+    },
+    {
+      "product": "普通红茄烘蛋",
+      "ingredient": "普通红茄酱",
+      "qty": 1,
+      "confidence": "中",
+      "note": ""
+    },
+    {
+      "product": "普通红茄烘蛋",
+      "ingredient": "普通派派粉",
+      "qty": 1,
+      "confidence": "中",
+      "note": ""
+    },
+    {
+      "product": "普通红茄烘蛋",
+      "ingredient": "盐",
+      "qty": 1,
+      "confidence": "中",
+      "note": ""
+    },
+    {
+      "product": "普通红茄烘蛋",
+      "ingredient": "新鲜的蛋",
+      "qty": 1,
       "confidence": "中",
       "note": ""
     }
