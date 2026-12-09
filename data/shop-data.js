@@ -5,10 +5,10 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   return {
   "meta": {
-    "builtAt": "2026-12-08 19:22",
+    "builtAt": "2026-12-09 13:17",
     "source": "data/items.csv + data/recipes.csv",
     "itemCount": 398,
-    "recipeCount": 195,
+    "recipeCount": 197,
     "warnings": [
       "「完美脆心红萝」缺价格",
       "「完美丰盈玉米」缺价格",
@@ -16,13 +16,7 @@
       "「臻品脆心红萝」缺价格",
       "「臻品狼椒」缺价格",
       "「臻品派派」缺价格",
-      "「臻品糖心包菜」缺价格",
-      "「凝辉吊坠」是成品但缺配方（无法计算成本）",
-      "「凝辉吊坠」缺价格",
-      "「优质红茄烘蛋」缺价格",
-      "「卓越红茄烘蛋」缺价格",
-      "「完美红茄烘蛋」缺价格",
-      "「臻品红茄烘蛋」缺价格"
+      "「臻品糖心包菜」缺价格"
     ]
   },
   "config": {
@@ -6553,8 +6547,8 @@
       "group": "工艺品",
       "station": "手工",
       "kind": "",
-      "price": null,
-      "basis": "未知",
+      "price": 210,
+      "basis": "原价",
       "confidence": "中",
       "source": "",
       "alias": [],
@@ -6583,8 +6577,8 @@
       "group": "料理",
       "station": "烹饪",
       "kind": "",
-      "price": null,
-      "basis": "未知",
+      "price": 453,
+      "basis": "原价",
       "confidence": "中",
       "source": "",
       "alias": [],
@@ -6598,8 +6592,8 @@
       "group": "料理",
       "station": "烹饪",
       "kind": "",
-      "price": null,
-      "basis": "未知",
+      "price": 573,
+      "basis": "原价",
       "confidence": "中",
       "source": "",
       "alias": [],
@@ -6613,8 +6607,8 @@
       "group": "料理",
       "station": "烹饪",
       "kind": "",
-      "price": null,
-      "basis": "未知",
+      "price": 762,
+      "basis": "原价",
       "confidence": "中",
       "source": "",
       "alias": [],
@@ -6628,8 +6622,8 @@
       "group": "料理",
       "station": "烹饪",
       "kind": "",
-      "price": null,
-      "basis": "未知",
+      "price": 951,
+      "basis": "原价",
       "confidence": "中",
       "source": "",
       "alias": [],
@@ -7999,6 +7993,20 @@
     {
       "product": "普通红茄烘蛋",
       "ingredient": "新鲜的蛋",
+      "qty": 1,
+      "confidence": "中",
+      "note": ""
+    },
+    {
+      "product": "凝辉吊坠",
+      "ingredient": "凝形晶核",
+      "qty": 5,
+      "confidence": "中",
+      "note": ""
+    },
+    {
+      "product": "凝辉吊坠",
+      "ingredient": "风铜矿",
       "qty": 1,
       "confidence": "中",
       "note": ""
