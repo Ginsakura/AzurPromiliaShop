@@ -105,7 +105,7 @@
   </aside>
 
   <!-- ---------------- 右侧：榜单 ---------------- -->
-  <section class="content">
+  <section class="content" id="content" data-page="risen">
     <div class="kpi-grid">
       <div class="kpi accent">
         <div class="k-label">榜首利润比</div>
@@ -133,11 +133,13 @@
       <div class="search">
         <input type="search" id="search" placeholder="搜商品 / 材料 / 别名…" autocomplete="off">
       </div>
-      <div class="tabs" id="tabs">
-        <button type="button" data-cat="all">全部</button>
-        <button type="button" data-cat="成品">成品</button>
-        <button type="button" data-cat="半成品">半成品</button>
-        <button type="button" data-cat="risen" class="on">涨价链</button>
+      <div class="tabs" id="tabs" role="group" aria-label="视图与类别">
+        <button type="button" data-cat="all" aria-pressed="false">全部</button>
+        <button type="button" data-cat="成品" aria-pressed="false">成品</button>
+        <button type="button" data-cat="半成品" aria-pressed="false">半成品</button>
+        <button type="button" data-cat="risen" class="on" aria-pressed="true">涨价链</button>
+        <span class="tabs-sep" aria-hidden="true"></span>
+        <button type="button" data-page="recommend" aria-pressed="false">制作推荐</button>
       </div>
       <select class="sort" id="sort" aria-label="排序">
         <option value="ratio">按利润比 ↓</option>
@@ -157,10 +159,34 @@
       <div class="filter-row" id="starRow">
         <span class="filter-label">星级</span>
         <div class="fchips" id="starChips"></div>
-        <span class="filter-hint">☆ = 没有星级（手工／纺织／制革／熔炉制品、盐、部分特调菜）</span>
+        <span class="filter-hint" id="starHint">☆ = 没有星级（手工／纺织／制革／熔炉制品、盐、部分特调菜）</span>
       </div>
     </div>
 
+    <section id="viewRecommend" role="tabpanel" aria-label="制作推荐">
+      <div class="rec-summary" id="recSummary" hidden></div>
+      <div class="rec-zones">
+        <section class="rec-zone" id="recCook" data-zone="cook" hidden>
+          <header class="rec-zone-head">
+            <h2>烹饪区</h2>
+            <span class="rec-zone-sub">烹饪 / 磨坊</span>
+            <span class="rec-zone-note" id="recCookNote"></span>
+          </header>
+          <div class="rec-zone-body" id="recCookBody"></div>
+        </section>
+        <section class="rec-zone" id="recCraft" data-zone="craft" hidden>
+          <header class="rec-zone-head">
+            <h2>制造区</h2>
+            <span class="rec-zone-sub">手工 / 熔炉 / 制革 / 纺织</span>
+            <span class="rec-zone-note" id="recCraftNote"></span>
+          </header>
+          <div class="rec-zone-body" id="recCraftBody"></div>
+        </section>
+      </div>
+      <div class="rec-empty" id="recEmpty" hidden></div>
+    </section>
+
+    <section id="viewBoard" role="tabpanel" aria-label="利润榜" hidden>
     <div class="table-card">
       <div class="table-scroll">
         <table class="items">
@@ -202,6 +228,7 @@
       <div class="pending-meta">
         <span>数据版本 <b id="buildTime">—</b></span>
       </div>
+    </section>
     </section>
   </section>
 </div>

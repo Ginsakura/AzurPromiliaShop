@@ -59,7 +59,9 @@
       dir: 'desc',
       search: '',
       sources: '*',        // '*' = 全部；否则是选中的制造源数组
-      starSel: '*'         // '*' = 全部；否则是选中的星级数组（0 = 没有星级）
+      starSel: '*',        // '*' = 全部；否则是选中的星级数组（0 = 没有星级）
+      page: 'board',   // recommend = 制作推荐；board = 利润榜
+      recTiers: []         // 烹饪区星级复选（1–5）；空数组 = 全部
     };
     if (base.sources !== '*' && !Array.isArray(base.sources)) base.sources = '*';
     if (base.starSel !== '*' && (!Array.isArray(base.starSel) || !base.starSel.length)) base.starSel = '*';
@@ -67,6 +69,12 @@
     if (RISE_SOURCES.indexOf(base.risenSource) < 0) base.risenSource = 'local';
     if (typeof base.risenDate !== 'string' || !/^\d{8}$/.test(base.risenDate)) base.risenDate = null;
     if (!Array.isArray(base.risenGroups)) base.risenGroups = [];
+    if (base.page !== 'board' && base.page !== 'recommend') base.page = 'recommend';
+    base.recTiers = (Array.isArray(base.recTiers) ? base.recTiers : [])
+      .map(Number)
+      .filter(function (t) { return t >= 1 && t <= 5; })
+      .filter(function (t, i, arr) { return arr.indexOf(t) === i; })
+      .sort(function (a, b) { return a - b; });
     return base;
   }
   function saveState() {
@@ -306,6 +314,7 @@
     bindSwitches();
     bindToolbar();
     bindFilters();
+    bindRecommend();
     bindDrawer();
     bindGuide();
     bindHeaderBubble();
@@ -389,10 +398,19 @@
       state.search = e.target.value; saveState(); render();
     });
     $('tabs').addEventListener('click', function (e) {
-      var btn = e.target.closest('button[data-cat]');
+      var btn = e.target.closest('button');
       if (!btn) return;
+      if (btn.dataset.page) {
+        // 制作推荐：保留当前表格的类别、搜索、排序与筛选，切回来时原样恢复
+        state.page = btn.dataset.page;
+        saveState(); render();
+        return;
+      }
+      if (btn.dataset.cat === undefined) return;
+      // 点类别按钮 = 回利润榜并应用该类别
+      state.page = 'board';
       state.cat = btn.dataset.cat;
-      syncTabs(); saveState(); render();
+      saveState(); render();
     });
     $('sort').addEventListener('change', function (e) {
       state.sort = e.target.value;
@@ -409,10 +427,22 @@
       });
     });
   }
-  function syncTabs() {
+  // 视图与类别共用一条 tab 栏：五枚按钮始终只有一枚 .on + aria-pressed="true"
+  function syncPage() {
+    var page = state.page === 'board' ? 'board' : 'recommend';
+    var content = $('content');
+    if (content) content.dataset.page = page;
+    var vRec = $('viewRecommend'), vBoard = $('viewBoard');
+    if (vRec) vRec.hidden = page !== 'risen';
+    if (vBoard) vBoard.hidden = page !== 'board';
     Array.prototype.forEach.call($('tabs').querySelectorAll('button'), function (b) {
-      b.classList.toggle('on', b.dataset.cat === state.cat);
+      var on = b.dataset.page ? page === 'recommend' : (page === 'board' && b.dataset.cat === state.cat);
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+  }
+  function syncTabs() {
+    syncPage();
   }
 
   /* ---------------- 侧栏 ---------------- */
@@ -713,7 +743,338 @@
   // 星级是商品属性，对所有制造源生效；「没有星级」是独立一档（0），不再默认放行
   function starOn(t) { return selOn(state.starSel, Number(t) || 0); }
 
-  function renderFilters(res) {
+  var STAR_HINT_BOARD = '☆ = 没有星级（手工／纺织／制革／熔炉制品、盐、部分特调菜）';
+  var STAR_HINT_REC = '星级只筛烹饪区；制造区始终展示全部档位，☆ 单档制品不参与星级筛选';
+
+  function recTierOn(t) {
+    return state.recTiers.indexOf(t) >= 0;
+  }
+
+  // 推荐视图的 #filterbar：隐藏制造源，星级六项（全部 / ★–★★★★★，无 ☆）
+  function renderRecFilters(recAll) {
+    $('srcRow').hidden = true;
+    if (!recAll || !recAll.summary.hasCookAny) {
+      $('starRow').hidden = true;
+      $('filterbar').hidden = true;
+      return;
+    }
+    $('filterbar').hidden = false;
+    $('starRow').hidden = false;
+    var hint = $('starHint');
+    if (hint) hint.textContent = STAR_HINT_REC;
+
+    var counts = { all: 0 };
+    function addCard(c) {
+      counts.all++;
+      c.tiers.forEach(function (t) {
+        if (t.tier > 0) counts[t.tier] = (counts[t.tier] || 0) + 1;
+      });
+    }
+    recAll.cook.shared.forEach(addCard);
+    recAll.cook.groups.forEach(function (g) {
+      g.shared.forEach(addCard);
+      g.lanes.forEach(function (l) { l.cards.forEach(addCard); });
+    });
+
+    $('starChips').innerHTML =
+      '<button type="button" class="fchip' + (state.recTiers.length ? '' : ' on') + '" data-rec-star="*"' +
+      ' title="恢复成全部星级">全部<span class="cnt">' + counts.all + '</span></button>' +
+      [1, 2, 3, 4, 5].map(function (n) {
+        var tip = n + '★：' + (counts[n] || 0) + ' 个';
+        return '<button type="button" class="fchip stars' + (recTierOn(n) ? ' on' : '') +
+          (counts[n] ? '' : ' zero') + '" data-rec-star="' + n + '" title="' + tip + '">' +
+          tierStars(n) + '<span class="cnt">' + (counts[n] || 0) + '</span></button>';
+      }).join('');
+  }
+
+  /* ---------------- 制作推荐看板 ---------------- */
+  function recVerdictBadge(c) {
+    if (!c.verdict || c.verdict === 'regular') return '';
+    var text = '';
+    if (c.verdict === 'superior') {
+      text = '双料更优';
+    } else if (c.verdict === 'inferior') {
+      text = '不如单料';
+    } else {
+      var better = [], worse = [], sole = [];
+      (c.comparisons || []).forEach(function (x) {
+        if (x.relation === 'better') better.push(x.refFamily);
+        else if (x.relation === 'worse') worse.push(x.refFamily);
+        else sole.push(x.rawFam);
+      });
+      var parts = [];
+      if (better.length) parts.push('优于 ' + better.join('、'));
+      if (sole.length) parts.push(sole.join('、') + ' 唯一成品');
+      if (worse.length) parts.push('不如 ' + worse.join('、'));
+      text = parts.join(' · ') || '互有高低';
+    }
+    return '<span class="rec-badge rec-v-' + c.verdict + '" title="同一档位与各族单料最强产物比较">' + esc(text) + '</span>';
+  }
+
+  function recTierRow(tier, maxRatio) {
+    var w = maxRatio && tier.ratio != null ? Math.max(4, Math.round(tier.ratio / maxRatio * 100)) : 0;
+    var vlabel = tier.verdict === 'superior' ? '更优' : (tier.verdict === 'mixed' ? '互有高低' : (tier.verdict === 'inferior' ? '不如' : ''));
+    var cls = 'rec-tier' + (tier.isPeak ? ' is-peak' : '') + (tier.tier ? '' : ' is-single') +
+      (tier.verdict && tier.verdict !== 'regular' ? ' rec-v-' + tier.verdict : '');
+    return '<button type="button" class="' + cls + '" data-tier-name="' + esc(tier.name) + '" data-tier="' + (tier.tier || 0) + '"' +
+      ' title="' + esc(tier.name + '：' + ratioText(tier.ratio) + (vlabel ? '（' + vlabel + '）' : '')) + '">' +
+      '<span class="t-label">' + (tier.tier ? tierStars(tier.tier) : '单档') + '</span>' +
+      '<span class="t-ratio">' + ratioText(tier.ratio) + '</span>' +
+      '<span class="t-bar"><i style="width:' + w + '%"></i></span>' +
+      (vlabel ? '<span class="t-verdict">' + vlabel + '</span>' : '') +
+      '</button>';
+  }
+
+  function recRecipeHtml(c) {
+    if (!c.recipe || !c.recipe.length) return '';
+    return '<div class="rec-recipe">' + c.recipe.map(function (p) {
+      var cls = 'rec-ing' + (p.risen ? ' up' : '') + (p.missing ? ' miss' : '');
+      var tip = p.name + ' ×' + p.qty + (p.missing ? '（缺价格）' : (p.risen ? '（涨价材料）' : ''));
+      return '<span class="' + cls + '" title="' + esc(tip) + '">' + esc(p.name) +
+        (p.qty > 1 ? ' ×' + p.qty : '') + (p.risen ? '<em class="up-arrow">↑</em>' : '') +
+        (p.missing ? '<em class="miss-mark">?</em>' : '') + '</span>';
+    }).join('') + '</div>';
+  }
+
+  function recCardHtml(c, opts) {
+    opts = opts || {};
+    var it = model.byName.get(c.bestName) || {};
+    var cls = 'rec-card rec-v-' + c.verdict +
+      (c.half ? ' is-half' : '') +
+      (c.complete ? '' : ' is-incomplete') +
+      (opts.shared ? ' rec-card-shared' : '');
+    var star = c.star
+      ? '<span class="rec-star">★ ' + (c.starRole === 'single' ? '单料最优' : '共享最优') + '</span>'
+      : '';
+    var rank = (opts.rank && !(opts.rank === 1 && c.star))
+      ? '<span class="rec-rank">#' + opts.rank + '</span>'
+      : '';
+    var sub = [c.station || '—', c.half ? '半成品' : '成品', c.isSingleTier ? '单档' : (c.bestTier ? tierStars(c.bestTier) + ' 峰值' : '')]
+      .filter(Boolean).join(' · ');
+    var maxR = 0;
+    c.tiers.forEach(function (t) { if (t.ratio != null && t.ratio > maxR) maxR = t.ratio; });
+    return '<article class="' + cls + '" data-name="' + esc(c.bestName) + '" data-fams="' + esc(c.risenFams.join(' ')) + '"' +
+      ' tabindex="0" role="button" aria-label="' + esc(c.family + (c.half ? ' 半成品' : ' 制作推荐')) + '">' +
+      '<header class="rec-card-head">' +
+        '<div class="' + avatarClass(it) + '">' + avatarInner(it, c.bestName) + '</div>' +
+        '<div class="rec-card-title">' +
+          '<h3>' + esc(c.family) + star + rank + '</h3>' +
+          '<div class="rec-card-sub">' + esc(sub) + '</div>' +
+        '</div>' +
+        '<div class="rec-card-ratio">' +
+          '<b class="r-' + ratioClass(c.bestRatio) + '">' + ratioText(c.bestRatio) + '</b>' +
+          '<span>毛利 ' + pct(c.bestMargin) + '</span>' +
+        '</div>' +
+      '</header>' +
+      recVerdictBadge(c) +
+      '<div class="rec-tiers' + (c.isSingleTier ? ' rec-tiers-single' : '') + '">' +
+        c.tiers.map(function (t) { return recTierRow(t, maxR); }).join('') +
+      '</div>' +
+      recRecipeHtml(c) +
+      '</article>';
+  }
+
+  function recSharedHtml(cards, title, sub, inGroup) {
+    return '<div class="rec-shared' + (inGroup ? ' rec-shared-in-group' : '') + '">' +
+      '<div class="rec-band-head"><h3>' + esc(title) + '</h3>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>' +
+      '<div class="rec-shared-grid">' + cards.map(function (c) { return recCardHtml(c, { shared: true }); }).join('') + '</div>' +
+      '</div>';
+  }
+
+  function recEmptyFamsHtml(fams) {
+    if (!fams || !fams.length) return '';
+    var LIMIT = 12;
+    var html = '<div class="rec-empty-fams"><span class="rec-empty-label">无产物</span>' +
+      fams.slice(0, LIMIT).map(function (f) { return '<span class="rec-fam-pill">' + esc(f) + '</span>'; }).join('');
+    if (fams.length > LIMIT) html += '<span class="rec-fam-pill more">等 ' + fams.length + ' 个</span>';
+    return html + '</div>';
+  }
+
+  function recLaneHtml(lane) {
+    var cards = lane.cards.map(function (c, i) { return recCardHtml(c, { rank: i + 1 }); }).join('');
+    var refs = (lane.sharedRefs || []).map(function (r) {
+      var vt = r.verdict === 'superior' ? '更优' : (r.verdict === 'mixed' ? '互有高低' : (r.verdict === 'inferior' ? '不如单料' : '单料'));
+      return '<button type="button" class="rec-ref" data-shared="' + esc(r.family) + '" title="定位到共享产物卡">' +
+        esc(r.family) + ' <span class="rec-badge rec-v-' + r.verdict + '">' + vt + '</span></button>';
+    }).join('');
+    return '<section class="rec-lane" data-fam="' + esc(lane.family) + '">' +
+      '<header class="rec-lane-head"><h4>' + esc(lane.family) + '</h4>' +
+      '<span class="rec-lane-note">' + (lane.cards.length ? '涨价材料' : '仅参与共享') + '</span></header>' +
+      (cards ? '<div class="rec-cards">' + cards + '</div>' : '') +
+      (refs ? '<div class="rec-lane-refs"><span class="rec-ref-label">共享产物</span>' + refs + '</div>' : '') +
+      '</section>';
+  }
+
+  function recGroupHtml(g) {
+    var lanes = g.lanes.map(recLaneHtml).join('');
+    var meta = g.lanes.length + ' 栏' +
+      (g.shared.length ? ' · ' + g.shared.length + ' 张共享卡' : '') +
+      (g.emptyFams.length ? ' · ' + g.emptyFams.length + ' 族无产物' : '');
+    var head = g.kind === 'fam' ? '' :
+      '<header class="rec-group-head">' +
+        '<h3>' + esc(g.entry) + '</h3>' +
+        '<span class="rec-group-kind">' + '大类' + '</span>' +
+        '<span class="rec-group-meta">' + esc(meta) + '</span>' +
+      '</header>';
+    return '<section class="rec-group rec-group-' + g.kind + '" data-entry="' + esc(g.entry) + '">' +
+      head +
+      (g.shared.length ? recSharedHtml(g.shared, '大类内共享', '同时用到本大类多族涨价材料', true) : '') +
+      (lanes ? '<div class="rec-lanes' + (g.compactGrid ? ' rec-grid-compact' : '') + '">' + lanes + '</div>' : '') +
+      recEmptyFamsHtml(g.emptyFams) +
+      '</section>';
+  }
+
+  function recZoneBodyHtml(zone) {
+    if (!zone.hasAny) return '';
+    if (zone.filteredEmpty) {
+      return '<div class="rec-empty rec-empty-filter"><b>所选星级下没有烹饪产物</b>' +
+        '<span>换个星级，或点「全部」取消筛选。制造区不受星级筛选影响。</span></div>';
+    }
+    var html = '';
+    if (zone.shared.length) html += recSharedHtml(zone.shared, '跨料共享产物', '同时吃到所选的多族涨价材料，按同档位三态排序');
+    if (zone.groups.length) html += '<div class="rec-groups">' + zone.groups.map(recGroupHtml).join('') + '</div>';
+    return html;
+  }
+
+  function renderRecommend(rec) {
+    var summary = $('recSummary');
+    var empty = $('recEmpty');
+    var cookSec = $('recCook'), craftSec = $('recCraft');
+    var cookBody = $('recCookBody'), craftBody = $('recCraftBody');
+    var anyEntry = rec.entries.length > 0;
+    var anyZone = rec.cook.hasAny || rec.craft.hasAny;
+
+    if (!anyEntry || !anyZone) {
+      if (summary) { summary.hidden = true; summary.innerHTML = ''; }
+      if (cookSec) cookSec.hidden = true;
+      if (craftSec) craftSec.hidden = true;
+      if (cookBody) cookBody.innerHTML = '';
+      if (craftBody) craftBody.innerHTML = '';
+      if (empty) {
+        empty.hidden = false;
+        empty.innerHTML = anyEntry
+          ? '<b>这些材料暂时没有可推荐的产物</b><span>所选条目对应的配方链里没有可核算的成品或终端半成品。换几个材料，或先补全 <code>data/recipes.csv</code> 的配方。</span>'
+          : '<b>先勾选几个涨价材料</b><span>在左侧「涨价材料」里点选材料或大类，这里会按制作工位分成烹饪区与制造区，逐族列出 1★–5★ 的利润比、同档位对比与直接配方。</span>';
+      }
+      return;
+    }
+    if (empty) { empty.hidden = true; empty.innerHTML = ''; }
+
+    var s = rec.summary;
+    var both = rec.cook.hasAny && rec.craft.hasAny;
+    if (summary) {
+      summary.hidden = false;
+      summary.innerHTML =
+        '<div class="rec-summary-main">' +
+          '<span class="rec-summary-title">制作推荐</span>' +
+          '<span class="rec-summary-meta">' + s.entries + ' 个涨价条目 · 烹饪 ' + s.cookFamilies +
+            ' 族 / 制造 ' + s.craftFamilies + ' 族' +
+            (s.sharedCount ? ' · 跨料共享 ' + s.sharedCount : '') + '</span>' +
+        '</div>' +
+        (both ? '<div class="rec-summary-actions">' +
+          '<button type="button" class="rec-anchor" data-goto="cook">烹饪区 ↓</button>' +
+          '<button type="button" class="rec-anchor" data-goto="craft">制造区 ↓</button>' +
+        '</div>' : '');
+    }
+
+    function paint(sec, body, zone, noteId) {
+      if (!sec) return;
+      sec.hidden = !zone.hasAny;
+      if (!zone.hasAny) { if (body) body.innerHTML = ''; return; }
+      if (body) body.innerHTML = recZoneBodyHtml(zone);
+      var note = $(noteId);
+      if (note) {
+        note.textContent = zone.filteredEmpty
+          ? '所选星级下无结果'
+          : zone.stats.families + ' 族 · ' + zone.stats.stars + ' 个 ★ 推荐';
+      }
+    }
+    paint(cookSec, cookBody, rec.cook, 'recCookNote');
+    paint(craftSec, craftBody, rec.craft, 'recCraftNote');
+  }
+
+  function bindRecommend() {
+    var view = $('viewRecommend');
+    if (!view) return;
+
+    view.addEventListener('click', function (e) {
+      var jump = e.target.closest('[data-goto]');
+      if (jump) {
+        var sec = $(jump.dataset.goto === 'cook' ? 'recCook' : 'recCraft');
+        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      var ref = e.target.closest('.rec-ref');
+      if (ref) {
+        var fam = ref.dataset.shared;
+        var target = null;
+        Array.prototype.forEach.call(view.querySelectorAll('.rec-card-shared[data-fams]'), function (card) {
+          if (!target && card.dataset.fams.split(/\s+/).indexOf(fam) >= 0) target = card;
+        });
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          target.classList.remove('card-pulse');
+          void target.offsetWidth;
+          target.classList.add('card-pulse');
+          target.focus();
+        }
+        return;
+      }
+      var tier = e.target.closest('.rec-tier');
+      if (tier && tier.dataset.tierName) {
+        openItem(tier.dataset.tierName, true);
+        return;
+      }
+      var card = e.target.closest('.rec-card');
+      if (card && card.dataset.name) openItem(card.dataset.name, true);
+    });
+
+    // 卡片与星级格都可用 Enter / Space 打开抽屉
+    view.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var tier = e.target.closest('.rec-tier');
+      var card = e.target.closest('.rec-card');
+      if (!tier && !card) return;
+      e.preventDefault();
+      if (tier) openItem(tier.dataset.tierName, true);
+      else openItem(card.dataset.name, true);
+    });
+
+    // 共享卡悬停 / 聚焦 → 联动高亮用到它的材料分栏
+    function linkFams(card, on) {
+      if (!card || !card.dataset.fams) return;
+      var fams = card.dataset.fams.split(/\s+/);
+      Array.prototype.forEach.call(view.querySelectorAll('.rec-lane'), function (lane) {
+        if (fams.indexOf(lane.dataset.fam) >= 0) lane.classList.toggle('lane-linked', !!on);
+      });
+    }
+    view.addEventListener('mouseover', function (e) {
+      var card = e.target.closest('.rec-card-shared[data-fams]');
+      if (card) linkFams(card, true);
+    });
+    view.addEventListener('mouseout', function (e) {
+      var card = e.target.closest('.rec-card-shared[data-fams]');
+      if (card && !card.contains(e.relatedTarget)) linkFams(card, false);
+    });
+    view.addEventListener('focusin', function (e) {
+      var card = e.target.closest('.rec-card-shared[data-fams]');
+      if (card) linkFams(card, true);
+    });
+    view.addEventListener('focusout', function (e) {
+      var card = e.target.closest('.rec-card-shared[data-fams]');
+      if (card) linkFams(card, false);
+    });
+  }
+
+  function renderFilters(res, recAll) {
+    if (state.page === 'recommend') {
+      renderRecFilters(recAll);
+      return;
+    }
+    $('filterbar').hidden = false;
+    $('srcRow').hidden = false;
+    var hint = $('starHint');
+    if (hint) hint.textContent = STAR_HINT_BOARD;
     var base = preFilter(res);
     var opts = sourceOptions(res);
     // 制造源芯片的数字：只排除「制造源」这一维，星级筛选照常算进去
@@ -758,7 +1119,19 @@
     $('filterbar').addEventListener('click', function (e) {
       var btn = e.target.closest('.fchip');
       if (!btn) return;
-      if (btn.dataset.src !== undefined) {
+      if (btn.dataset.recStar !== undefined) {
+        // 推荐视图的星级复选：空数组 = 全部；取消到空自动回到全部
+        if (btn.dataset.recStar === '*') {
+          state.recTiers = [];
+        } else {
+          var v = Number(btn.dataset.recStar);
+          var cur = state.recTiers.slice();
+          var i = cur.indexOf(v);
+          if (i >= 0) cur.splice(i, 1); else cur.push(v);
+          cur.sort(function (a, b) { return a - b; });
+          state.recTiers = cur;
+        }
+      } else if (btn.dataset.src !== undefined) {
         if (btn.dataset.src === '*') state.sources = '*';
         else pickSel('sources', btn.dataset.src, sourceOptions(last));
       } else if (btn.dataset.star !== undefined) {
@@ -777,8 +1150,24 @@
     syncControls();
     last = model.compute(state);
     renderKpis(last);
-    renderFilters(last);
-    renderTable(last);
+    if (state.page === 'recommend') {
+      var computeOpts = {
+        rate: state.rate,
+        sellMode: state.sellMode,
+        costUplift: state.costUplift,
+        lowestTier: state.lowestTier,
+        sameTierCost: state.sameTierCost
+      };
+      var recAll = Engine.recommend(model, { entries: state.risenGroups, tiers: [], compute: computeOpts });
+      var rec = state.recTiers.length
+        ? Engine.recommend(model, { entries: state.risenGroups, tiers: state.recTiers, compute: computeOpts })
+        : recAll;
+      renderFilters(last, recAll);
+      renderRecommend(rec);
+    } else {
+      renderFilters(last);
+      renderTable(last);
+    }
   }
 
   function renderKpis(res) {

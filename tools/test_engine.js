@@ -57,6 +57,18 @@ ok(Array.isArray(horse.risen) && horse.risen.includes('木材'), '旋转小马�
 const winder = c2.rows.find((x) => x.name === '浮音风铃');
 ok(winder.risen === null, '浮音风铃只经风铜锭->木炭，不再标涨');
 
+console.log('== 涨价终点（盐）==');
+// 盐是磨坊产出的料理半成品，配方「尘石 ×3」只是取材巧合；游戏公告的「石」指石材加工品。
+// 盐必须像木炭一样自身随涨、但不把石材的涨价带进烹饪料理。
+const cStone = model.compute({ rate: 0.35, sellMode: 'all', risenGroups: ['石材'], costUplift: true, lowestTier: true });
+const salt = cStone.rows.find((x) => x.name === '盐');
+ok(Array.isArray(salt.risen) && salt.risen.includes('石材'), '盐自身仍随石材涨');
+near(salt.cost, 6, 0.001, '盐成本=尘石涨后价 2 ×3 = 6');
+ok(cStone.rows.find((x) => x.name === '臻品红茄烘蛋').risen === null, '石材涨价不穿透盐传导到红茄烘蛋');
+ok(cStone.rows.find((x) => x.name === '臻品茄红肉丸').risen === null, '石材涨价不穿透盐传导到茄红肉丸');
+ok(cStone.rows.find((x) => x.name === '普通卷卷蛋饼').risen === null, '石材涨价不穿透盐传导到卷卷蛋饼');
+ok(cStone.rows.find((x) => x.name === '滋滋盐焗肉').risen === null, '石材涨价不穿透盐传导到滋滋盐焗肉');
+
 console.log('== 空铁矿改为原材料 ==');
 const ore = item('空铁矿');
 ok(!!ore && ore.category === '原材料', '空铁矿是原材料');
@@ -136,6 +148,168 @@ console.log('== 星级倍率自检 ==');
 
 console.log('== 反查 ==');
 ok(Engine.consumersOf(model, '软木板', false).some((x) => x.product === '苗鸡木雕'), '软木板 -> 苗鸡木雕');
+
+/* ---------------- Engine.recommend ---------------- */
+function zoneCards(zone) {
+  const out = [];
+  zone.shared.forEach((c) => out.push(c));
+  zone.groups.forEach((g) => {
+    g.shared.forEach((c) => out.push(c));
+    g.lanes.forEach((l) => l.cards.forEach((c) => out.push(c)));
+  });
+  return out;
+}
+function findCard(zone, family) {
+  return zoneCards(zone).find((c) => c.family === family);
+}
+const REC = { rate: 0.35, sellMode: 'all', costUplift: true, lowestTier: true, sameTierCost: true };
+
+console.log('== recommend：工位分流 ==');
+ok(Engine.stationZone({ station: '烹饪' }) === 'cook', '烹饪 -> cook');
+ok(Engine.stationZone({ station: '磨坊' }) === 'cook', '磨坊 -> cook');
+ok(['手工', '熔炉', '制革', '纺织'].every((s) => Engine.stationZone({ station: s }) === 'craft'), '手工/熔炉/制革/纺织 -> craft');
+ok(Engine.stationZone({ station: '原材料' }) === null && Engine.stationZone({}) === null, '其它工位 -> null');
+
+const recMineral = Engine.recommend(model, { entries: ['矿物'], compute: REC });
+ok(recMineral.cook.hasAny === false && recMineral.craft.hasAny === true, '矿物只落制造区，烹饪区为空');
+ok(recMineral.craft.shared.length === 0, '单一大类的跨子族共享归入 group.shared');
+const craftCards = zoneCards(recMineral.craft);
+ok(craftCards.length > 0 && craftCards.every((c) => c.tiers.length === 1 && c.isSingleTier), '制造区产物全部单档');
+ok(recMineral.craft.groups[0].shared.some((c) => c.family === '轻羽冠'), '轻羽冠归矿物大类内共享');
+
+console.log('== recommend：盐截断石材传导 ==');
+const recStone = Engine.recommend(model, { entries: ['石材'], compute: REC });
+ok(recStone.cook.hasAny === false, '勾石材时烹饪区为空（盐截断石材传导）');
+ok(recStone.craft.hasAny === true, '勾石材时制造区仍有产物');
+const stoneCraftFams = zoneCards(recStone.craft).map((c) => c.family);
+ok(stoneCraftFams.length === 5, '石材制造区 5 族（实际 ' + stoneCraftFams.length + '）');
+ok(['彩窗装饰', '新芽塔香', '古力炉', '雕花首饰盒', '迷你狼神石俑'].every((n) => stoneCraftFams.indexOf(n) >= 0), '石材制造区含坚岩与尘石两侧的手工品');
+ok(zoneCards(recStone.cook).length === 0, '石材推荐看板不出现任何烹饪料理');
+
+const recRock = Engine.recommend(model, { entries: ['坚岩'], compute: REC });
+ok(recRock.cook.hasAny === false, '勾坚岩时烹饪区为空');
+ok(['彩窗装饰', '新芽塔香', '古力炉'].every((n) => zoneCards(recRock.craft).some((c) => c.family === n)), '坚岩制造区含彩窗装饰/新芽塔香/古力炉');
+
+console.log('== recommend：涨价终点截断与半成品 ==');
+const recWood = Engine.recommend(model, { entries: ['木材'], compute: REC });
+const woodGroup = recWood.craft.groups.find((g) => g.entry === '木材');
+ok(!!woodGroup, '木材在制造区成组');
+const softLane = woodGroup && woodGroup.lanes.find((l) => l.family === '软木');
+ok(!!softLane, '软木分栏存在');
+ok(softLane.cards.some((c) => c.family === '木炭' && c.half === true && c.star === false), '木炭是终端半成品：虚线保留且不参与星标');
+ok(!softLane.cards.some((c) => c.family === '软木板' || c.family === '硬木板'), '中间半成品不单独成卡');
+ok(!softLane.cards.some((c) => /锭$/.test(c.family)), '矿物锭不归入软木（木炭截断下游传导）');
+
+console.log('== recommend：大类与子族同勾 ==');
+const recBoth = Engine.recommend(model, { entries: ['矿物', '风铜矿'], compute: REC });
+const grpMin = recBoth.craft.groups.find((g) => g.entry === '矿物');
+const famCu = recBoth.craft.groups.find((g) => g.entry === '风铜矿');
+ok(recBoth.craft.groups.length === 2, '大类与子族各成一组');
+ok(!!grpMin && !grpMin.lanes.some((l) => l.family === '风铜矿'), '大类分栏排除已独立勾选的子族');
+ok(!!famCu && famCu.kind === 'fam' && famCu.lanes.length === 1, '子族独立成栏');
+
+console.log('== recommend：同档位三态 ==');
+const rec1203 = Engine.recommend(model, { entries: ['红茄', '丰盈玉米', '矿物'], compute: REC });
+const warm = findCard(rec1203.cook, '暖洋洋炖菜');
+ok(!!warm && rec1203.cook.shared.indexOf(warm) >= 0, '暖洋洋炖菜归烹饪区跨料共享');
+ok(warm.verdict === 'superior', '暖洋洋炖菜判 superior');
+ok(warm.tiers.length === 5 && warm.tiers.every((t) => t.verdict === 'superior'), '暖洋洋炖菜 1★~5★ 均 superior');
+near(warm.bestRatio, 8.01, 0.02, '暖洋洋炖菜代表利润比 8.01×');
+
+const rec1206 = Engine.recommend(model, { entries: ['金麦', '金沙南瓜', '矿物'], compute: REC });
+const pumpkin = findCard(rec1206.cook, '南瓜杰克蛋糕');
+ok(!!pumpkin && pumpkin.verdict === 'mixed', '南瓜杰克蛋糕判 mixed');
+near(pumpkin.bestRatio, 5.64, 0.02, '南瓜杰克蛋糕代表利润比 5.64×');
+const cmpPumpkin = {};
+(pumpkin.comparisons || []).forEach((c) => { cmpPumpkin[c.rawFam] = c; });
+ok(cmpPumpkin['金麦'] && cmpPumpkin['金麦'].relation === 'worse', '南瓜杰克蛋糕低于金麦单料（worse）');
+ok(cmpPumpkin['金沙南瓜'] && cmpPumpkin['金沙南瓜'].relation === 'better', '南瓜杰克蛋糕高于金沙南瓜单料（better）');
+const autumn = findCard(rec1206.cook, '秋日田园派');
+const barn = findCard(rec1206.cook, '谷仓满溢');
+ok(!!autumn && autumn.verdict === 'inferior', '秋日田园派判 inferior');
+ok(!!barn && barn.verdict === 'inferior', '谷仓满溢判 inferior');
+near(autumn.bestRatio, 4.09, 0.02, '秋日田园派代表利润比 4.09×');
+near(barn.bestRatio, 3.95, 0.02, '谷仓满溢代表利润比 3.95×');
+
+const feather = findCard(rec1206.craft, '轻羽冠');
+ok(!!feather && feather.verdict === 'mixed', '轻羽冠判 mixed');
+const cmpFeather = {};
+(feather.comparisons || []).forEach((c) => { cmpFeather[c.rawFam] = c; });
+ok(cmpFeather['闪锡矿'] && cmpFeather['闪锡矿'].relation === 'sole', '闪锡矿为唯一出路（sole）');
+ok(cmpFeather['风铜矿'] && cmpFeather['风铜矿'].relation === 'worse', '轻羽冠低于风铜矿单料 5.36×（worse）');
+const tinLane = rec1206.craft.groups[0].lanes.find((l) => l.family === '闪锡矿');
+ok(!!tinLane && tinLane.cards.length === 0 && tinLane.sharedRefs.some((r) => r.family === '轻羽冠'), '闪锡矿保留关联指引而不落空族');
+ok(rec1206.craft.groups[0].emptyFams.indexOf('闪锡矿') < 0, '闪锡矿不进入 emptyFams');
+
+// 合成模型：多料产物所涉原料都无单料参照时回退 regular
+const mock = (function () {
+  const A = { name: '幻材甲', family: '幻材甲', category: '原材料', tier: 0, price: 10 };
+  const B = { name: '幻材乙', family: '幻材乙', category: '原材料', tier: 0, price: 10 };
+  const P = { name: '幻料理', family: '幻料理', category: '成品', station: '烹饪', tier: 1, price: 100 };
+  return {
+    items: [A, B, P],
+    byName: new Map([[A.name, A], [B.name, B], [P.name, P]]),
+    byFamily: new Map([[A.family, [A]], [B.family, [B]], [P.family, [P]]]),
+    groups: new Map(),
+    materialFamilies: new Map([[A.family, [A]], [B.family, [B]]]),
+    recipeFor: (n) => (n === P.name ? [{ ingredient: A.name, qty: 1 }, { ingredient: B.name, qty: 1 }] : []),
+    compute: () => ({
+      rows: [{
+        name: P.name, category: '成品', station: '烹饪', tier: 1,
+        ratio: 3, margin: 0.5, sell: 100, cost: 33, costComplete: true,
+        direct: [
+          { name: A.name, qty: 1, unit: 10, risen: [A.name] },
+          { name: B.name, qty: 1, unit: 10, risen: [B.name] }
+        ]
+      }]
+    })
+  };
+})();
+const recNoRef = Engine.recommend(mock, { entries: ['幻材甲', '幻材乙'] });
+const noRefCard = recNoRef.cook.shared[0];
+ok(!!noRefCard && noRefCard.verdict === 'regular', '无任何单料参照时多料产物回落 regular');
+ok(!!noRefCard && noRefCard.comparisons.length === 0, 'regular 不产生优劣对比明细');
+
+console.log('== recommend：星级复选与口径透传 ==');
+const recFull = Engine.recommend(model, { entries: ['金麦', '矿物'], compute: REC });
+const rec13 = Engine.recommend(model, { entries: ['金麦', '矿物'], tiers: [1, 3], compute: REC });
+const cook13 = zoneCards(rec13.cook);
+ok(cook13.length > 0 && cook13.every((c) => c.tiers.every((t) => t.tier === 1 || t.tier === 3)), '烹饪区只保留所选 1★ / 3★');
+ok(cook13.every((c) => c.tiers.every((t) => t.tier > 0)), '星级筛选后不含单档料理');
+ok(JSON.stringify(rec13.craft) === JSON.stringify(recFull.craft), '星级筛选不影响制造区');
+const recT23 = Engine.recommend(model, { entries: ['金麦', '矿物'], tiers: [2, 3], compute: REC });
+ok(JSON.stringify(recT23.craft) === JSON.stringify(recFull.craft), '任意星级复选都不重排制造区');
+
+const recEmpty = Engine.recommend(model, { entries: ['苦阳果', '汁石'], tiers: [3], compute: REC });
+ok(recEmpty.cook.hasAny === true && recEmpty.cook.filteredEmpty === true, '苦阳果+汁石选 3★ 触发 filteredEmpty');
+ok(recEmpty.cook.groups.length === 0 && recEmpty.cook.shared.length === 0, 'filteredEmpty 时无任何烹饪卡片');
+
+function bestRatioWith(compute) {
+  const r = Engine.recommend(model, { entries: ['金麦'], compute });
+  return findCard(r.cook, '金麦腿扒千层').bestRatio;
+}
+const ratioBase = bestRatioWith(REC);
+const ratioNoUplift = bestRatioWith({ rate: 0.35, sellMode: 'all', costUplift: false, lowestTier: true, sameTierCost: true });
+const ratioNoLowest = bestRatioWith({ rate: 0.35, sellMode: 'all', costUplift: true, lowestTier: false, sameTierCost: true });
+const ratioNoSame = bestRatioWith({ rate: 0.35, sellMode: 'all', costUplift: true, lowestTier: true, sameTierCost: false });
+ok(Math.abs(ratioNoUplift - ratioBase) > 0.001, 'costUplift 透传会改变利润比');
+ok(Math.abs(ratioNoLowest - ratioBase) > 0.001, 'lowestTier 透传会改变利润比');
+ok(Math.abs(ratioNoSame - ratioBase) > 0.001, 'sameTierCost 透传会改变利润比');
+
+const twice = [Engine.recommend(model, { entries: ['金麦', '金沙南瓜', '矿物'], tiers: [2, 4], compute: REC }), null];
+twice[1] = Engine.recommend(model, { entries: ['金麦', '金沙南瓜', '矿物'], tiers: [2, 4], compute: REC });
+ok(JSON.stringify(twice[0]) === JSON.stringify(twice[1]), '连续调用深度相等（纯函数幂等）');
+const badKeys = new Set(['x', 'y', 'left', 'top', 'width', 'height', 'px', 'x1', 'y1']);
+let pixelHit = '';
+(function walk(v) {
+  if (!v || typeof v !== 'object' || pixelHit) return;
+  if (Array.isArray(v)) { v.forEach(walk); return; }
+  Object.keys(v).forEach((k) => {
+    if (badKeys.has(k)) { pixelHit = k; return; }
+    walk(v[k]);
+  });
+})(twice[0]);
+ok(!pixelHit, 'recommend 返回值不含像素坐标字段' + (pixelHit ? '（发现 ' + pixelHit + '）' : ''));
 
 console.log(`\n通过 ${pass} / 失败 ${fail}`);
 process.exit(fail ? 1 : 0);

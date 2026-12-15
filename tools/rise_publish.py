@@ -7,6 +7,16 @@
   python tools/rise_publish.py --from-file _collect/rise.txt
   python tools/rise_publish.py --date 20261201 --today ...
 
+  # 从游戏内新闻截图读（橙色高亮 = 涨价材料）
+  python tools/rise_publish.py --shot _shot/rise.png --dry-run
+  python tools/rise_publish.py --shot _shot/rise.png --ocr-debug --dry-run
+
+  # 直接写阿里云 DNS（需 ALIYUN_API_KEY / ALIYUN_API_SECRET）
+  python tools/rise_publish.py --shot _shot/rise.png --publish
+
+  # 离线自检：签名测试向量 + OCR 样本，不联网不写文件
+  python tools/rise_publish.py --self-test
+
 默认取 UTC+8 当天为「今日键」，次日键由当日 +1 天生成。载荷形如
 {"20261201":["糖心包菜","金沙南瓜","矿物"],"20261202":["金麦","丰盈玉米","奇波素材"]}，
 紧凑 JSON（ensure_ascii=False, separators=(',',':')）→ UTF-8 → base64（标准字母表）。
@@ -203,6 +213,407 @@ def write_archive(value: str, plain: str, record: str, out_dir: Path) -> Path:
     return path
 
 
+# ---------- 截图 OCR ----------
+
+# 游戏内新闻面板的涨价材料是橙色高亮。实测（_shot/rise.png，519×159）：
+#   高亮文字核心像素均值 ≈ RGB(216, 146, 95)
+#   普通正文            ≈ RGB(158, 153, 143)
+#   纸色背景            ≈ RGB(233, 230, 225)
+HILIGHT_R_MIN = 175
+HILIGHT_RG_MIN = 45
+HILIGHT_RB_MIN = 55
+
+TODAY_TITLES = ("今日新闻", "今日", "今天")
+TOMORROW_TITLES = ("明日预告", "明日", "明天")
+
+PUNCT_STRIP = "「」『』《》【】()（）[]<>〈〉!！?？,，.。、;；:：'\"“”‘’·…—-_ "
+
+
+def _import_ocr():
+    """延迟导入：只在真的要用 OCR 时才要求装依赖，--today 老用法不受影响。"""
+    try:
+        from PIL import Image
+        from rapidocr_onnxruntime import RapidOCR
+    except ImportError as exc:
+        fail(f"缺少 OCR 依赖（{exc.name}）：请在 .venv 里执行 pip install -r requirements-tools.txt")
+    return Image, RapidOCR
+
+
+def highlight_mask(img):
+    """橙色高亮掩码：红通道高且明显压过绿蓝。"""
+    import numpy as np
+    arr = np.asarray(img.convert("RGB")).astype(np.int16)
+    r, g, b = arr[..., 0], arr[..., 1], arr[..., 2]
+    return (r > HILIGHT_R_MIN) & ((r - g) > HILIGHT_RG_MIN) & ((r - b) > HILIGHT_RB_MIN)
+
+
+def highlight_bands(mask, gap: int = 4):
+    """按 y 聚类成行带，返回 [(y0, y1, [x, ...]), ...]。"""
+    import numpy as np
+    ys, xs = np.nonzero(mask)
+    if not len(ys):
+        return []
+    rows: dict[int, list[int]] = {}
+    for y, x in zip(ys.tolist(), xs.tolist()):
+        rows.setdefault(y, []).append(x)
+    bands: list[list[int]] = []
+    for y in sorted(rows):
+        if bands and y - bands[-1][-1] <= gap:
+            bands[-1].append(y)
+        else:
+            bands.append([y])
+    return [(b[0], b[-1], sorted({x for y in b for x in rows[y]})) for b in bands]
+
+
+def split_spans(xs: list[int], gap: int = 6):
+    """行带内的 x 按间隙切成高亮段，返回 [(x0, x1), ...]。"""
+    segs: list[list[int]] = []
+    for x in sorted(set(xs)):
+        if segs and x - segs[-1][-1] <= gap:
+            segs[-1].append(x)
+        else:
+            segs.append([x])
+    return [(s[0], s[-1]) for s in segs]
+
+
+def clean_name(text: str) -> str:
+    return "".join(ch for ch in text if ch not in PUNCT_STRIP).strip()
+
+
+def ocr_image(engine, img, scale: int = 3):
+    """整图识别一次，返回 [{text, score, x0, x1, y0, y1}]，坐标已还原到原图。
+
+    为什么不裁高亮小图单独识别：实测裁剪过紧会丢版面信息，
+    「丰盈玉米」被切成「玉米！」、「石」被识别成「[石]」。整图识别有完整版面，
+    再按几何位置把高亮区间映射回字符下标即可。
+    """
+    import os
+    import tempfile
+    big = img.resize((img.width * scale, img.height * scale))
+    fd, tmp = tempfile.mkstemp(suffix=".png")
+    os.close(fd)
+    try:
+        big.save(tmp)
+        result, _ = engine(tmp)
+    finally:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+    blocks = []
+    for item in (result or []):
+        if not isinstance(item, (list, tuple)) or len(item) < 2:
+            continue
+        poly, text = item[0], item[1]
+        score = float(item[2]) if len(item) > 2 and item[2] is not None else 0.0
+        xs = [p[0] / scale for p in poly]
+        ys = [p[1] / scale for p in poly]
+        blocks.append({
+            "text": str(text), "score": score,
+            "x0": min(xs), "x1": max(xs), "y0": min(ys), "y1": max(ys),
+        })
+    blocks.sort(key=lambda b: (b["y0"], b["x0"]))
+    return blocks
+
+
+def spans_to_names(text: str, x0: float, x1: float, segs, tol: float = 1.5):
+    """把高亮 x 区间映射成该行文本的字符下标，返回 (names, spans)。
+
+    游戏字体全角中文近似等宽，按「行框宽 / 字符数」线性映射即可；
+    映射结果最终还要过合法名校验，映射偏了会立刻暴露。
+    """
+    n = len(text)
+    if not n or x1 <= x0:
+        return [], []
+    cw = (x1 - x0) / n
+    names, spans = [], []
+    for sx0, sx1 in segs:
+        if sx1 < x0 - tol or sx0 > x1 + tol:
+            continue
+        i0 = max(0, min(n, int(round((sx0 - x0) / cw))))
+        i1 = max(0, min(n, int(round((sx1 - x0) / cw))))
+        if i1 <= i0:
+            i1 = min(n, i0 + 1)
+        spans.append((i0, i1))
+        name = clean_name(text[i0:i1])
+        if name:
+            names.append(name)
+    return names, spans
+
+
+def classify_band(y_center: float, title_marks: list[tuple[float, str]]) -> str:
+    """按标题位置判定该行属于今日还是明日；没有标题时一律归今日。"""
+    if not title_marks:
+        return "today"
+    kind = "today"
+    for y, k in sorted(title_marks):
+        if y_center >= y:
+            kind = k
+        else:
+            break
+    return kind
+
+
+def complete_prefix(name: str, legal: set[str]) -> tuple[str, bool]:
+    """唯一前缀补全：'石' -> '石材'、'木' -> '木材'。多义或无匹配时原样返回。"""
+    if name in legal:
+        return name, False
+    hits = [n for n in legal if n.startswith(name) and len(n) > len(name)]
+    if len(hits) == 1:
+        return hits[0], True
+    return name, False
+
+
+def read_shot(path: Path, engine, debug: bool = False):
+    """读一张新闻截图，返回 (今日名列表, 明日名列表)。"""
+    Image, _ = _import_ocr()
+    if not path.exists():
+        fail(f"--shot 指定的截图不存在：{path}")
+    img = Image.open(path)
+    mask = highlight_mask(img)
+    bands = highlight_bands(mask)
+    if not bands:
+        fail(f"未在截图中找到涨价材料高亮：{path}")
+
+    blocks = ocr_image(engine, img)
+    if debug:
+        log(f"[ocr] {path.name} 整图识别 {len(blocks)} 行")
+
+    # 标题定位：用 OCR 文本里含「今日新闻 / 明日预告」的块确定分界 y
+    title_marks: list[tuple[float, str]] = []
+    for b in blocks:
+        flat = clean_name(b["text"])
+        if any(t in flat for t in TODAY_TITLES):
+            title_marks.append(((b["y0"] + b["y1"]) / 2, "today"))
+        elif any(t in flat for t in TOMORROW_TITLES):
+            title_marks.append(((b["y0"] + b["y1"]) / 2, "tomorrow"))
+    if not title_marks:
+        log("[WARN] 未找到「今日新闻 / 明日预告」标题，全部材料按今日处理")
+
+    today: list[str] = []
+    tomorrow: list[str] = []
+    for y0, y1, xs in bands:
+        segs = split_spans(xs)
+        # 找与该行带 y 重叠最多的 OCR 块
+        best, best_ov = None, 0.0
+        for b in blocks:
+            ov = min(y1, b["y1"]) - max(y0, b["y0"])
+            if ov > best_ov:
+                best, best_ov = b, ov
+        if not best:
+            if debug:
+                log(f"[ocr] 行带 y{y0}-{y1} 没有匹配到 OCR 行，跳过")
+            continue
+        names, spans = spans_to_names(best["text"], best["x0"], best["x1"], segs)
+        bucket = classify_band((y0 + y1) / 2, title_marks)
+        if debug:
+            log(f"[ocr] y{y0}-{y1} [{bucket}] {best['text']!r} "
+                f"score={best['score']:.2f} spans={spans} -> {names}")
+        (today if bucket == "today" else tomorrow).extend(names)
+    return today, tomorrow
+
+# ---------- 阿里云 DNS ----------
+
+ALIYUN_ENDPOINT = "https://dns.aliyuncs.com/"
+ALIYUN_API_VERSION = "2015-01-09"
+DEFAULT_TTL = 600
+
+# 官方文档的签名测试向量（DescribeRegions 示例）。实现必须能算出这个值，
+# 否则签名细节（编码规则 / 参数排序）一定写错了。
+SIGN_TEST_PARAMS = {
+    "AccessKeyId": "testid",
+    "Action": "DescribeRegions",
+    "Format": "XML",
+    "SignatureMethod": "HMAC-SHA1",
+    "SignatureNonce": "3ee8c1b8-83d3-44af-a94f-4e0ad82fd6cf",
+    "SignatureVersion": "1.0",
+    "Timestamp": "2016-02-23T12:46:24Z",
+    "Version": "2014-05-26",
+}
+SIGN_TEST_SECRET = "testsecret"
+SIGN_TEST_EXPECT = "OLeaidS1JvxuMvnyHOwuJ+uX5qY="
+
+
+def pct(value) -> str:
+    """阿里云要求的 RFC 3986 编码：只保留 A-Z a-z 0-9 - _ . ~。"""
+    import urllib.parse
+    return urllib.parse.quote(str(value), safe="~")
+
+
+def sign_params(params: dict, secret: str) -> tuple[str, str]:
+    """返回 (signature, string_to_sign)。GET 请求的 RPC 签名。"""
+    import base64
+    import hashlib
+    import hmac
+    canon = "&".join(f"{pct(k)}={pct(v)}" for k, v in sorted(params.items()))
+    sts = "GET&%2F&" + pct(canon)
+    digest = hmac.new((secret + "&").encode("utf-8"), sts.encode("utf-8"), hashlib.sha1).digest()
+    return base64.b64encode(digest).decode("ascii"), sts
+
+
+def self_test_signature() -> None:
+    sig, sts = sign_params(SIGN_TEST_PARAMS, SIGN_TEST_SECRET)
+    if sig != SIGN_TEST_EXPECT:
+        fail(f"签名自检失败：算出 {sig}，期望 {SIGN_TEST_EXPECT}\nStringToSign: {sts}")
+    log("[OK] 阿里云 RPC 签名测试向量通过")
+
+
+def aliyun_credentials() -> tuple[str, str]:
+    import os
+    key = (os.environ.get("ALIYUN_API_KEY") or "").strip()
+    secret = (os.environ.get("ALIYUN_API_SECRET") or "").strip()
+    missing = [n for n, v in (("ALIYUN_API_KEY", key), ("ALIYUN_API_SECRET", secret)) if not v]
+    if missing:
+        fail("缺少环境变量：" + "、".join(missing) +
+             "（--publish 需要阿里云 AccessKey，请先设置再运行；凭据不会写进任何文件）")
+    return key, secret
+
+
+def aliyun_call(action: str, params: dict, key: str, secret: str, endpoint: str) -> dict:
+    """调用一个阿里云 RPC 接口，返回解析后的 JSON。"""
+    import json as _json
+    import urllib.parse
+    import urllib.request
+    import uuid
+    from datetime import datetime as _dt
+
+    full = dict(params)
+    full.update({
+        "Action": action,
+        "Format": "JSON",
+        "Version": ALIYUN_API_VERSION,
+        "AccessKeyId": key,
+        "SignatureMethod": "HMAC-SHA1",
+        "SignatureVersion": "1.0",
+        "SignatureNonce": str(uuid.uuid4()),
+        "Timestamp": _dt.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+    })
+    sig, _sts = sign_params(full, secret)
+    full["Signature"] = sig
+    url = endpoint.rstrip("/") + "/?" + urllib.parse.urlencode(full)
+    req = urllib.request.Request(url, headers={"User-Agent": "azurpromilia-shop/rise_publish"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            body = resp.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")
+        fail(f"阿里云 {action} 失败（HTTP {exc.code}）：{detail[:400]}")
+    except urllib.error.URLError as exc:
+        fail(f"阿里云 {action} 网络失败：{exc.reason}")
+    try:
+        return _json.loads(body)
+    except ValueError:
+        fail(f"阿里云 {action} 返回的不是 JSON：{body[:300]}")
+    raise AssertionError  # 不可达
+
+
+def split_record(record: str) -> tuple[str, str]:
+    """'shop-daily-rise.azurpromilia.gakutada.cn' -> ('shop-daily-rise', 'azurpromilia.gakutada.cn')。"""
+    parts = record.split(".")
+    if len(parts) < 3:
+        fail(f"记录名「{record}」无法拆出 RR 与域名：至少需要三段，例如 shop-daily-rise.example.com")
+    return parts[0], ".".join(parts[1:])
+
+
+def find_record(rr: str, domain: str, key: str, secret: str, endpoint: str):
+    """返回既有 TXT 记录 dict，没有则 None。"""
+    data = aliyun_call("DescribeDomainRecords", {
+        "DomainName": domain,
+        "RRKeyWord": rr,
+        "Type": "TXT",
+        "PageSize": 100,
+    }, key, secret, endpoint)
+    for rec in ((data.get("DomainRecords") or {}).get("Record") or []):
+        if rec.get("RR") == rr and (rec.get("Type") or "").upper() == "TXT":
+            return rec
+    return None
+
+
+def publish_record(record: str, value: str, key: str, secret: str, endpoint: str) -> str:
+    """写入 TXT 记录，返回 'created' 或 'updated'。"""
+    rr, domain = split_record(record)
+    existing = find_record(rr, domain, key, secret, endpoint)
+    if existing:
+        aliyun_call("UpdateDomainRecord", {
+            "RecordId": existing.get("RecordId"),
+            "RR": rr,
+            "Type": "TXT",
+            "Value": value,
+            "TTL": str(existing.get("TTL") or DEFAULT_TTL),
+        }, key, secret, endpoint)
+        return "updated"
+    aliyun_call("AddDomainRecord", {
+        "DomainName": domain,
+        "RR": rr,
+        "Type": "TXT",
+        "Value": value,
+        "TTL": str(DEFAULT_TTL),
+    }, key, secret, endpoint)
+    return "created"
+
+
+def readback_doh(record: str) -> str | None:
+    """用 DoH 回读记录值，返回剥离外层引号后的字符串；失败返回 None。"""
+    import json as _json
+    import urllib.parse
+    import urllib.request
+    endpoints = [
+        "https://dns.alidns.com/resolve",
+        "https://cloudflare-dns.com/dns-query",
+    ]
+    for base in endpoints:
+        url = base + "?" + urllib.parse.urlencode({"name": record, "type": "TXT"})
+        headers = {"User-Agent": "azurpromilia-shop/rise_publish"}
+        if "alidns" not in base:
+            headers["accept"] = "application/dns-json"
+        try:
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                data = _json.loads(resp.read().decode("utf-8", errors="replace"))
+        except Exception:
+            continue
+        answers = [a for a in (data.get("Answer") or []) if a.get("type") == 16]
+        if not answers:
+            continue
+        raw = "".join(a.get("data") or "" for a in answers)
+        # 阿里云与 Cloudflare 返回带外层引号的字符串，Google 返回裸值
+        if raw.startswith('"'):
+            import re
+            parts = re.findall(r'"((?:[^"\\]|\\.)*)"', raw)
+            raw = "".join(p.replace('\\"', '"').replace("\\\\", "\\") for p in parts)
+        return raw
+    return None
+
+def _complete_list(names: list[str], legal: set[str]) -> list[str]:
+    """对 OCR 结果做唯一前缀补全，并打印补全提示。"""
+    out: list[str] = []
+    for n in names:
+        full, changed = complete_prefix(n, legal)
+        if changed:
+            log(f"[补全] 「{n}」→「{full}」")
+        out.append(full)
+    return out
+
+
+def run_self_test() -> int:
+    """离线自检：签名测试向量 + OCR 样本。不联网、不写文件。"""
+    self_test_signature()
+    sample = ROOT / "_shot" / "rise.png"
+    if sample.exists():
+        _Image, RapidOCR = _import_ocr()
+        today, tomorrow = read_shot(sample, RapidOCR())
+        expect_today = ["丰盈玉米", "水灵瓜", "石"]
+        expect_tomorrow = ["脆心红萝", "派派", "木"]
+        if today != expect_today or tomorrow != expect_tomorrow:
+            fail(f"OCR 样本自检失败：\n  今日 {today}（期望 {expect_today}）\n"
+                 f"  明日 {tomorrow}（期望 {expect_tomorrow}）")
+        log(f"[OK] OCR 样本自检通过：今日 {today} / 明日 {tomorrow}")
+    else:
+        log(f"[SKIP] 找不到 OCR 样本 {sample}，跳过样本断言")
+    log("[OK] 自检完成")
+    return 0
+
+
 # ---------- 入口 ----------
 
 def read_from_file(path: Path) -> tuple[list[str], list[str]]:
@@ -236,11 +647,23 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="生成 shop-daily-rise 的 DNS TXT 载荷（base64）")
     ap.add_argument("--today", help="今日涨价材料，逗号分隔")
     ap.add_argument("--tomorrow", help="明日涨价材料，逗号分隔")
-    ap.add_argument("--from-file", help="从文件按行读入（为后续 OCR 预留）")
+    ap.add_argument("--from-file", help="从文件按行读入（today / tomorrow 分段）")
+    ap.add_argument("--shot", action="append", metavar="PNG",
+                    help="从游戏内新闻截图读涨价材料，可重复；与 --today 叠加")
+    ap.add_argument("--ocr-debug", action="store_true", help="打印 OCR 每行文本、高亮区间与置信度")
+    ap.add_argument("--publish", action="store_true",
+                    help="生成后调用阿里云 DNS 写入 TXT 记录（需 ALIYUN_API_KEY / ALIYUN_API_SECRET）")
+    ap.add_argument("--self-test", action="store_true",
+                    help="跑签名测试向量与 OCR 样本断言后退出，不写任何文件")
     ap.add_argument("--date", help="今日键，YYYYMMDD，默认 UTC+8 当天")
     ap.add_argument("--dry-run", action="store_true", help="只打印，不写留档")
     ap.add_argument("--out-dir", help=f"留档目录，默认 {DEFAULT_OUT_DIR}")
     args = ap.parse_args()
+
+    if args.publish and args.dry_run:
+        fail("--publish 与 --dry-run 语义冲突：干跑就是不产生任何副作用，不能同时写 DNS")
+    if args.self_test:
+        return run_self_test()
 
     legal, families, groups, _prefixes = load_name_sets()
     day = parse_date(args.date)
@@ -251,8 +674,19 @@ def main() -> int:
         f_today, f_tomorrow = read_from_file(Path(args.from_file))
         today.extend(f_today)
         tomorrow.extend(f_tomorrow)
+    if args.shot:
+        _Image, RapidOCR = _import_ocr()
+        engine = RapidOCR()
+        for shot in args.shot:
+            s_today, s_tomorrow = read_shot(Path(shot), engine, debug=args.ocr_debug)
+            log(f"截图 {Path(shot).name}：今日 {len(s_today)} 个 / 明日 {len(s_tomorrow)} 个")
+            today.extend(s_today)
+            tomorrow.extend(s_tomorrow)
+        # 唯一前缀补全（'石' -> '石材'、'木' -> '木材'）
+        today = _complete_list(today, legal)
+        tomorrow = _complete_list(tomorrow, legal)
     if not today:
-        fail("今日涨价材料为空：请用 --today 或 --from-file 提供至少一个名字")
+        fail("今日涨价材料为空：请用 --today / --from-file / --shot 提供至少一个名字")
 
     today = check_names(today, legal, "今日材料", families, groups)
     tomorrow = check_names(tomorrow, legal, "明日材料", families, groups)
@@ -293,6 +727,31 @@ def main() -> int:
     log(value)
     log("")
     log(f"解码核对：{plain}")
+
+    if not args.publish:
+        return 0
+
+    # ---- 阿里云 DNS 自动写入 ----
+    import os
+    key, secret = aliyun_credentials()
+    endpoint = (os.environ.get("ALIYUN_DNS_ENDPOINT") or ALIYUN_ENDPOINT).strip()
+    log("")
+    log("---- 写入阿里云 DNS ----")
+    log(f"端点：{endpoint}")
+    action = publish_record(record, value, key, secret, endpoint)
+    log(f"[OK] 已{'创建' if action == 'created' else '更新'}记录：{record}")
+
+    back = readback_doh(record)
+    if back is None:
+        log("[WARN] 写入已提交，但 DoH 回读失败（端点不可达），无法确认生效")
+        return 0
+    if back == value:
+        log("[OK] DoH 回读一致，记录已生效")
+        return 0
+    log("[WARN] 写入已提交，但 DoH 回读不一致")
+    log(f"  写入值：{value}")
+    log(f"  回读值：{back}")
+    log(f"  记录 TTL 为 600 秒，回读可能仍是缓存中的旧值；请等 TTL 过期后再核对")
     return 0
 
 
