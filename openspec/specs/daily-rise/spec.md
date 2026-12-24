@@ -234,6 +234,68 @@ TBD - created by archiving change rise-via-dns-txt. Update Purpose after archive
 - **THEN** `tools/out/` 下新增一个带时间戳的文件，含 base64 值与解码明文
 - **AND** 该目录已被 `.gitignore` 忽略，不会进入版本库
 
+### Requirement: 行情历史表按日期去重累积
+
+系统 MUST 把每天发布的行情累积进 `data/rise-history.csv`，列固定为 `date,item1,item2,group`，
+`date` 为 UTC+8 的 `YYYYMMDD` 且 MUST 唯一。`item1` / `item2` MUST 存两个材料家族名，
+`group` MUST 存大类名；某天不足三项时 MUST 把多余列留空，MUST NOT 用空字符串占位以外的任何填充。
+
+写入 MUST 采用「只补缺口」语义：待写入日期的 `date` 已存在于表中时 MUST 跳过该行并保持原值，
+MUST NOT 静默覆盖；需要覆盖时 MUST 由调用方显式声明（`--force`）。
+
+`data/rise.db` MUST 是由该 CSV 重建的 sqlite 镜像，MUST NOT 成为独立真源：任何写入都 MUST 先落 CSV 再整体重建镜像。
+
+#### Scenario: 同一天重复发布不产生第二行
+
+- **WHEN** 20261205 已在表中，再次以同一日期发布
+- **THEN** 表中仍只有一行 20261205，内容与首次一致
+- **AND** 脚本报告该日期被跳过
+
+#### Scenario: 次日预测落表后成为次日的回填来源
+
+- **WHEN** 某次发布写入 `{D1, D2}` 两个键
+- **THEN** D1 与 D2 都以各自日期成为表中的独立行
+- **AND** 到 D2 当天，`--today` 留空时可直接从表中取到 D2 行
+
+#### Scenario: 历史留档一次性导入
+
+- **WHEN** 以 `--import-archives` 导入 `tools/out/rise-*.txt`
+- **THEN** 每个留档的 `# decoded:` 明文按日期拆成行写入表中
+- **AND** 同一天出现在多份留档里时，MUST 按留档文件名中的时间戳升序处理、后写覆盖先写，并打印覆盖告警
+
+#### Scenario: 单日不足三项
+
+- **WHEN** 某天的行情只有一个名字（例如只有「金麦」）
+- **THEN** 该行写为 `20261215,金麦,,`，`item2` 与 `group` 留空
+- **AND** 读回时该日期仍解析为只含一个名字的列表
+
+### Requirement: 只给次日时从历史表回填今日
+
+当 `--today`、`--from-file`、`--shot` 都没有提供任何名字、而 `--tomorrow` 提供了名字时，
+脚本 MUST 以 `--date` 指定的今日键查询历史表并回填今日材料，MUST NOT 直接报「今日材料为空」。
+
+回填得到的名字 MUST 与手工输入走完全相同的合法名校验，MUST NOT 因为是历史数据就跳过校验。
+
+历史表中查不到该日期时，脚本 MUST 拒绝生成并给出可读的中文错误，错误里 MUST 点明缺失的具体日期键。
+
+`--today ""` MUST 与完全不写 `--today` 等价。
+
+#### Scenario: 只给明日
+
+- **WHEN** 历史表中有 20261219 的记录，以 `--date 20261219 --tomorrow 脆心红萝,派派,木材` 运行
+- **THEN** 今日材料被回填为 20261219 的历史记录，载荷仍只含 20261219 与 20261220 两个键
+- **AND** 输出里明确提示本次今日材料来自历史表
+
+#### Scenario: 历史表也没有当天
+
+- **WHEN** 历史表中没有 20261230，以 `--date 20261230 --tomorrow ...` 运行
+- **THEN** 脚本拒绝生成，错误信息包含 `20261230` 并提示改用 `--today` / `--from-file` / `--shot`
+
+#### Scenario: 手工给今日时不回填
+
+- **WHEN** 同时给出 `--today` 与 `--tomorrow`，且历史表里当天另有记录
+- **THEN** 使用命令行给的今日材料，历史表记录 MUST NOT 覆盖它
+
 ### Requirement: 本地直开时跳过远端拉取
 
 当页面以 `file://` 协议打开时，前端 MUST 跳过 DoH 拉取，MUST 使用内嵌快照与本地状态渲染，MUST NOT 因跨域限制而在控制台抛出未捕获异常。该行为与当前 `boot()` 对 `api/data` 的处理保持一致。
