@@ -6,5 +6,7 @@ data/*.backup-*.csv
 data/*.backup-*.json
 screenshots/
 shop.db
+data/rise.db
+data/rise.db.tmp
 tools/out/*
 

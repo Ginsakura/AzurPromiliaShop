@@ -14,7 +14,15 @@
   # 直接写阿里云 DNS（需 ALIYUN_API_KEY / ALIYUN_API_SECRET）
   python tools/rise_publish.py --shot _shot/rise.png --publish
 
-  # 离线自检：签名测试向量 + OCR 样本，不联网不写文件
+  # 只给明日：今日从历史表自动填充（上一次发布写下的次日预测）
+  python tools/rise_publish.py --tomorrow 金麦,金沙南瓜,矿物
+  python tools/rise_publish.py --today "" --tomorrow 金麦,金沙南瓜,矿物
+
+  # 历史表（data/rise-history.csv，列固定为 date,item1,item2,group，date 为主键）
+  python tools/rise_publish.py --import-archives     # 把 tools/out/rise-*.txt 导入历史表
+  python tools/rise_publish.py --show-history        # 看最近 20 天
+
+  # 离线自检：签名测试向量 + OCR 样本 + 历史表读写，不联网不写文件
   python tools/rise_publish.py --self-test
 
 默认取 UTC+8 当天为「今日键」，次日键由当日 +1 天生成。载荷形如
@@ -27,6 +35,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import csv
 import json
 import sys
 from datetime import date, datetime, timedelta, timezone
@@ -213,6 +222,215 @@ def write_archive(value: str, plain: str, record: str, out_dir: Path) -> Path:
     return path
 
 
+# ---------- 历史表 ----------
+#
+# data/rise-history.csv 是真源，列固定为 date,item1,item2,group，date 为主键：
+#   date     UTC+8 的 YYYYMMDD
+#   item1    第一个家族名
+#   item2    第二个家族名
+#   group    大类名（矿物 / 木材 / 石材 / 皮 / 奇波素材）
+# 每天一行；不足 3 项时后面的列留空。
+# data/rise.db 是由 CSV 重建的 sqlite 镜像（只读用途，不手改）。
+
+HISTORY_CSV = DATA / "rise-history.csv"
+HISTORY_DB = DATA / "rise.db"
+HISTORY_HEADER = ["date", "item1", "item2", "group"]
+
+
+def names_to_row(names: list[str], groups: set[str]) -> tuple[str, str, str]:
+    """把一天的名字压成 (item1, item2, group)。
+
+    形状固定为「2 个家族名 + 1 个大类名」，与 CSV 列一一对应；
+    超出 2 个家族名时无法表达，直接报错而不是悄悄丢数据。
+    """
+    grp = ""
+    items: list[str] = []
+    for n in names:
+        if n in groups and not grp:
+            grp = n
+        else:
+            items.append(n)
+    if len(items) > 2:
+        fail(f"历史表列固定为 date,item1,item2,group，最多容纳 2 个家族名 + 1 个大类名；"
+             f"当前有 {len(items)} 个家族名：{'、'.join(items)}（大类名：{grp or '无'}）")
+    return (items[0] if items else "",
+            items[1] if len(items) > 1 else "",
+            grp)
+
+
+def row_to_names(item1: str, item2: str, grp: str) -> list[str]:
+    return [n for n in (item1, item2, grp) if n]
+
+
+def read_history() -> dict[str, list[str]]:
+    """读 data/rise-history.csv，返回 {date: [名字, ...]}（保序）。"""
+    if not HISTORY_CSV.exists():
+        return {}
+    out: dict[str, list[str]] = {}
+    with HISTORY_CSV.open("r", encoding="utf-8-sig", newline="") as fh:
+        for row in csv.DictReader(fh):
+            key = (row.get("date") or "").strip()
+            if not key:
+                continue
+            names = row_to_names((row.get("item1") or "").strip(),
+                                 (row.get("item2") or "").strip(),
+                                 (row.get("group") or "").strip())
+            if names:
+                out[key] = names
+    return out
+
+
+def history_groups() -> set[str]:
+    """已知大类名集合：优先取数据里的 groups，取不到就退回历史表里出现过的 group。"""
+    try:
+        _, _, groups, _ = load_name_sets()
+        if groups:
+            return groups
+    except SystemExit:
+        pass
+    seen = set()
+    if HISTORY_CSV.exists():
+        with HISTORY_CSV.open("r", encoding="utf-8-sig", newline="") as fh:
+            for row in csv.DictReader(fh):
+                g = (row.get("group") or "").strip()
+                if g:
+                    seen.add(g)
+    return seen
+
+
+def save_history(data: dict[str, list[str]], groups: set[str] | None = None) -> None:
+    """按日期升序整表重写 CSV，并重建 sqlite 镜像。"""
+    HISTORY_CSV.parent.mkdir(parents=True, exist_ok=True)
+    if groups is None:
+        groups = history_groups()
+    rows = []
+    for key in sorted(data):
+        names = data[key]
+        if not names:
+            continue
+        item1, item2, grp = names_to_row(names, groups)
+        rows.append({"date": key, "item1": item1, "item2": item2, "group": grp})
+    tmp = HISTORY_CSV.with_suffix(".csv.tmp")
+    with tmp.open("w", encoding="utf-8-sig", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=HISTORY_HEADER)
+        writer.writeheader()
+        writer.writerows(rows)
+    tmp.replace(HISTORY_CSV)
+    sync_history_db(rows)
+
+
+def sync_history_db(rows: list[dict]) -> None:
+    """用 CSV 的内容重建 data/rise.db，不保留任何手改。"""
+    import sqlite3
+    HISTORY_DB.parent.mkdir(parents=True, exist_ok=True)
+    tmp = HISTORY_DB.with_suffix(".db.tmp")
+    if tmp.exists():
+        tmp.unlink()
+    conn = sqlite3.connect(str(tmp))
+    try:
+        conn.execute(
+            "CREATE TABLE rise ("
+            " date TEXT PRIMARY KEY,"
+            " item1 TEXT NOT NULL DEFAULT '',"
+            " item2 TEXT NOT NULL DEFAULT '',"
+            " grp   TEXT NOT NULL DEFAULT '')")
+        conn.executemany(
+            "INSERT INTO rise (date, item1, item2, grp) VALUES (?, ?, ?, ?)",
+            [(r["date"], r["item1"], r["item2"], r["group"]) for r in rows])
+        conn.execute("CREATE VIEW v_rise AS SELECT date, item1, item2, grp FROM rise")
+        conn.commit()
+    finally:
+        conn.close()
+    tmp.replace(HISTORY_DB)
+
+
+def merge_history(rows: dict[str, list[str]], force: bool = False
+                  ) -> tuple[list[str], list[str]]:
+    """把 rows 合并进历史表：已存在的日期默认跳过（只补不存在的）。
+
+    返回 (新增日期, 跳过日期)，均按日期升序。
+    """
+    data = read_history()
+    added: list[str] = []
+    skipped: list[str] = []
+    for key in sorted(rows):
+        names = rows[key]
+        if not names:
+            continue
+        if key in data and not force:
+            skipped.append(key)
+            continue
+        data[key] = list(names)
+        added.append(key)
+    if added or (force and rows):
+        save_history(data)
+    return added, skipped
+
+
+def lookup_history(day: str) -> list[str]:
+    """按 YYYYMMDD 取历史记录；没有就返回空列表。"""
+    return list(read_history().get(day, []))
+
+
+def show_history(limit: int = 20) -> None:
+    data = read_history()
+    if not data:
+        log(f"历史表为空：{HISTORY_CSV}")
+        return
+    groups = history_groups()
+    keys = sorted(data)[-limit:]
+    log(f"历史表：{HISTORY_CSV}（共 {len(data)} 天，显示最近 {len(keys)} 天）")
+    log("")
+    log(f"{'date':<10} {'item1':<12} {'item2':<12} group")
+    for key in keys:
+        item1, item2, grp = names_to_row(data[key], groups)
+        log(f"{key:<10} {item1:<12} {item2:<12} {grp}")
+
+
+def import_archives(out_dir: Path) -> tuple[list[str], list[str]]:
+    """从 tools/out/rise-*.txt 的 # decoded: 块重建历史表。
+
+    同一日期出现多份留档时，按文件名里的时间戳升序处理，后写覆盖先写。
+    """
+    files = sorted(out_dir.glob("rise-*.txt"))
+    if not files:
+        fail(f"没找到留档：{out_dir / 'rise-*.txt'}")
+    rows: dict[str, list[str]] = {}
+    conflicts: list[str] = []
+    for path in files:
+        text = path.read_text(encoding="utf-8-sig", errors="replace")
+        lines = text.splitlines()
+        for i, line in enumerate(lines):
+            if line.strip() != "# decoded:":
+                continue
+            # 明文是紧随其后的一行；到分隔线（整行连字符）或下一个 # 段为止
+            for nxt in lines[i + 1:]:
+                s = nxt.strip()
+                if not s:
+                    continue
+                if s.startswith("-") or s.startswith("#"):
+                    break
+                try:
+                    obj = json.loads(s)
+                except json.JSONDecodeError:
+                    break
+                for key, names in obj.items():
+                    key = str(key).strip()
+                    if not key or not isinstance(names, list) or not names:
+                        continue
+                    if key in rows and rows[key] != names:
+                        conflicts.append(f"{key}: {rows[key]} -> {names}（{path.name} 覆盖）")
+                    rows[key] = [str(n) for n in names]
+                break
+    if not rows:
+        fail(f"留档里没解析出任何记录：{out_dir}")
+    for line in conflicts:
+        log(f"[WARN] 同日多份留档，后写覆盖：{line}")
+    added, skipped = merge_history(rows, force=True)
+    return added, skipped
+
+
+# ---------- 截图 OCR ----------
 # ---------- 截图 OCR ----------
 
 # 游戏内新闻面板的涨价材料是橙色高亮。实测（_shot/rise.png，519×159）：
@@ -610,8 +828,52 @@ def run_self_test() -> int:
         log(f"[OK] OCR 样本自检通过：今日 {today} / 明日 {tomorrow}")
     else:
         log(f"[SKIP] 找不到 OCR 样本 {sample}，跳过样本断言")
+    self_test_history()
     log("[OK] 自检完成")
     return 0
+
+
+def self_test_history() -> None:
+    """历史表往返自检：CSV 解析、names_to_row 形状、exists 去重，都在临时目录里做。"""
+    import tempfile
+    global HISTORY_CSV, HISTORY_DB
+    saved = (HISTORY_CSV, HISTORY_DB)
+    with tempfile.TemporaryDirectory() as td:
+        try:
+            HISTORY_CSV = Path(td) / "rise-history.csv"
+            HISTORY_DB = Path(td) / "rise.db"
+            groups = {"矿物", "木材", "石材", "皮", "奇波素材"}
+            data = {
+                "20261203": ["红茄", "丰盈玉米", "矿物"],
+                "20261204": ["脆心红萝", "派派", "木材"],
+                "20261205": ["金麦"],
+            }
+            save_history(data, groups)
+            got = read_history()
+            if got != data:
+                fail(f"历史表往返自检失败：写入 {data}，读回 {got}")
+            item1, item2, grp = names_to_row(data["20261203"], groups)
+            if (item1, item2, grp) != ("红茄", "丰盈玉米", "矿物"):
+                fail(f"历史表列映射自检失败：{item1},{item2},{grp}")
+            item1, item2, grp = names_to_row(data["20261205"], groups)
+            if (item1, item2, grp) != ("金麦", "", ""):
+                fail(f"历史表单条自检失败：{item1},{item2},{grp}")
+            added, skipped = merge_history({"20261203": ["别的"], "20261206": ["金麦", "狼椒"]})
+            if added != ["20261206"] or skipped != ["20261203"]:
+                fail(f"历史表 exists 去重自检失败：added={added} skipped={skipped}")
+            if read_history()["20261203"] != ["红茄", "丰盈玉米", "矿物"]:
+                fail("历史表 exists 去重自检失败：已存在的日期被改写")
+            import sqlite3
+            conn = sqlite3.connect(str(HISTORY_DB))
+            try:
+                n = conn.execute("SELECT COUNT(*) FROM rise").fetchone()[0]
+            finally:
+                conn.close()
+            if n != 4:
+                fail(f"历史表 sqlite 镜像自检失败：{n} 行，期望 4 行")
+        finally:
+            HISTORY_CSV, HISTORY_DB = saved
+    log("[OK] 历史表自检通过：CSV 往返 / 列映射 / exists 去重 / sqlite 镜像")
 
 
 # ---------- 入口 ----------
@@ -658,12 +920,27 @@ def main() -> int:
     ap.add_argument("--date", help="今日键，YYYYMMDD，默认 UTC+8 当天")
     ap.add_argument("--dry-run", action="store_true", help="只打印，不写留档")
     ap.add_argument("--out-dir", help=f"留档目录，默认 {DEFAULT_OUT_DIR}")
+    ap.add_argument("--import-archives", action="store_true",
+                    help=f"把 {DEFAULT_OUT_DIR} 下 rise-*.txt 的留档导入历史表后退出")
+    ap.add_argument("--show-history", action="store_true", help="打印历史表最近 20 天后退出")
+    ap.add_argument("--force", action="store_true",
+                    help="历史表里同一天已有记录时覆盖它（默认跳过）")
     args = ap.parse_args()
 
     if args.publish and args.dry_run:
         fail("--publish 与 --dry-run 语义冲突：干跑就是不产生任何副作用，不能同时写 DNS")
     if args.self_test:
         return run_self_test()
+    if args.show_history:
+        show_history()
+        return 0
+    if args.import_archives:
+        out_dir = Path(args.out_dir) if args.out_dir else DEFAULT_OUT_DIR
+        added, _skipped = import_archives(out_dir)
+        log(f"[OK] 历史表：{HISTORY_CSV}")
+        log(f"  共 {len(added)} 天：{'、'.join(added) if added else '（无）'}")
+        log(f"  sqlite 镜像：{HISTORY_DB}")
+        return 0
 
     legal, families, groups, _prefixes = load_name_sets()
     day = parse_date(args.date)
@@ -686,7 +963,14 @@ def main() -> int:
         today = _complete_list(today, legal)
         tomorrow = _complete_list(tomorrow, legal)
     if not today:
-        fail("今日涨价材料为空：请用 --today / --from-file / --shot 提供至少一个名字")
+        key = day.strftime("%Y%m%d")
+        filled = lookup_history(key)
+        if filled:
+            today = filled
+            log(f"今日材料为空，已从历史表回填 {key}：{'、'.join(today)}")
+        else:
+            fail(f"今日涨价材料为空：历史表里没有 {key} 的记录，"
+                 f"请用 --today / --from-file / --shot 提供至少一个名字")
 
     today = check_names(today, legal, "今日材料", families, groups)
     tomorrow = check_names(tomorrow, legal, "明日材料", families, groups)
@@ -711,6 +995,13 @@ def main() -> int:
         except OSError as exc:
             fail(f"留档写入失败（{out_dir}）：{exc}")
         log(f"留档：{path}")
+
+    if not args.dry_run:
+        added, skipped = merge_history(obj, force=args.force)
+        if added:
+            log(f"历史表写入：{'、'.join(added)} -> {HISTORY_CSV}")
+        if skipped:
+            log(f"历史表已存在，跳过：{'、'.join(skipped)}（需要覆盖加 --force）")
 
     log("")
     log(f"记录名：{record}")

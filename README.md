@@ -341,6 +341,54 @@ shop-daily-rise.azurpromilia.gakutada.cn
 #    或者直接让脚本写（见下方「自动写入 DNS」）
 ```
 
+### 只给明日：今日自动回填
+
+前一天的「明日预告」就是今天的行情，所以第二次起只要给 `--tomorrow`：
+
+```bash
+# 今日留空 -> 从 data/rise-history.csv 里取今天的记录自动填入
+.venv/Scripts/python tools/rise_publish.py --tomorrow 金麦,金沙南瓜,矿物
+
+# 显式给空串也行，语义相同
+.venv/Scripts/python tools/rise_publish.py --today "" --tomorrow 金麦,金沙南瓜,矿物
+```
+
+- 回填按 `--date` 指定的「今日键」查历史表；查不到才报错，报错信息里会点明缺哪一天。
+- 回填的名字照样走合法名校验，历史表里的脏数据不会绕过检查。
+- `--today` / `--from-file` / `--shot` 任一给了名字时**不会**触发回填，手动输入优先。
+
+### 历史表（`data/rise-history.csv`）
+
+留档散落在 `tools/out/rise-*.txt` 里不好查，脚本会把每天的行情同步进一张表，
+列固定为 `date,item1,item2,group`，`date`（UTC+8 的 `YYYYMMDD`）是主键：
+
+```csv
+date,item1,item2,group
+20261203,红茄,丰盈玉米,矿物
+20261204,脆心红萝,派派,木材
+```
+
+- `item1` / `item2` 是两个材料家族名，`group` 是大类名（矿物 / 木材 / 石材 / 皮 / 奇波素材）。
+  不足三项时后面的列留空；超过两个家族名会直接报错，不悄悄丢数据。
+- `data/rise.db` 是由 CSV 重建的 sqlite 镜像（表 `rise`，视图 `v_rise`），
+  **CSV 才是真源**，改数据请改 CSV 后重跑一次导入或任意一次发布。
+- 每次正常跑（非 `--dry-run`）都会把当日与次日两个键写进历史表；
+  **已存在的日期默认跳过**，只补缺口。确实要改旧记录时加 `--force`。
+
+```bash
+# 把 tools/out/rise-*.txt 的历史留档一次性导入（同一天多份时按文件名时间戳，后写覆盖）
+.venv/Scripts/python tools/rise_publish.py --import-archives
+
+# 看最近 20 天
+.venv/Scripts/python tools/rise_publish.py --show-history
+```
+
+查询示例：
+
+```bash
+sqlite3 data/rise.db "SELECT * FROM rise WHERE date BETWEEN '20261210' AND '20261215'"
+```
+
 ### 从新闻截图读（OCR）
 
 `--shot <png>` 可以重复。脚本按**橙色高亮**定位涨价材料，用「今日新闻 / 明日预告」标题
