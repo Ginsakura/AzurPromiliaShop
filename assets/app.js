@@ -60,8 +60,10 @@
       search: '',
       sources: '*',        // '*' = 全部；否则是选中的制造源数组
       starSel: '*',        // '*' = 全部；否则是选中的星级数组（0 = 没有星级）
-      page: 'board',   // recommend = 制作推荐；board = 利润榜
-      recTiers: []         // 烹饪区星级复选（1–5）；空数组 = 全部
+      page: 'board',   // board = 利润榜（默认）；satiety = 饱食度推荐；recommend = 制作推荐（入口隐藏，逻辑保留休眠）
+      recTiers: [],        // 烹饪区星级复选（1–5）；空数组 = 全部（随制作推荐一起保留休眠）
+      satietySort: 'perCost', // 饱食度推荐排序：perCost = 饱食度÷成本 / perSell = 饱食度÷售价（仅内存）
+      highEnergyDiet: true    // 高能量饮食法（奇波餐桌：饱食度 +10% 向上取整）默认开启；仅内存，刷新恢复开启
     };
     if (base.sources !== '*' && !Array.isArray(base.sources)) base.sources = '*';
     if (base.starSel !== '*' && (!Array.isArray(base.starSel) || !base.starSel.length)) base.starSel = '*';
@@ -69,7 +71,8 @@
     if (RISE_SOURCES.indexOf(base.risenSource) < 0) base.risenSource = 'local';
     if (typeof base.risenDate !== 'string' || !/^\d{8}$/.test(base.risenDate)) base.risenDate = null;
     if (!Array.isArray(base.risenGroups)) base.risenGroups = [];
-    if (base.page !== 'board' && base.page !== 'recommend') base.page = 'recommend';
+    if (base.page !== 'board' && base.page !== 'satiety') base.page = 'board';
+    if (base.satietySort !== 'perSell') base.satietySort = 'perCost';
     base.recTiers = (Array.isArray(base.recTiers) ? base.recTiers : [])
       .map(Number)
       .filter(function (t) { return t >= 1 && t <= 5; })
@@ -315,6 +318,7 @@
     bindToolbar();
     bindFilters();
     bindRecommend();
+    bindSatiety();
     bindDrawer();
     bindGuide();
     bindHeaderBubble();
@@ -427,16 +431,21 @@
       });
     });
   }
-  // 视图与类别共用一条 tab 栏：五枚按钮始终只有一枚 .on + aria-pressed="true"
+  // 视图与类别共用一条 tab 栏：可见按钮始终只有一枚 .on + aria-pressed="true"
+  // 三块面板互斥：board = 利润榜，satiety = 饱食度推荐，recommend = 制作推荐（入口已隐藏，逻辑保留休眠）。
+  // 注意：下面 vRec 的 page !== 'risen' 是既有笔误，本变更要求它保持休眠，不修复、不删除。
   function syncPage() {
-    var page = state.page === 'board' ? 'board' : 'recommend';
+    var page = state.page === 'satiety' ? 'satiety' : (state.page === 'board' ? 'board' : 'recommend');
     var content = $('content');
     if (content) content.dataset.page = page;
-    var vRec = $('viewRecommend'), vBoard = $('viewBoard');
+    var vRec = $('viewRecommend'), vBoard = $('viewBoard'), vSat = $('viewSatiety');
     if (vRec) vRec.hidden = page !== 'risen';
     if (vBoard) vBoard.hidden = page !== 'board';
+    if (vSat) vSat.hidden = page !== 'satiety';
     Array.prototype.forEach.call($('tabs').querySelectorAll('button'), function (b) {
-      var on = b.dataset.page ? page === 'recommend' : (page === 'board' && b.dataset.cat === state.cat);
+      // 隐藏的入口按钮（hidden 的「制作推荐」）不参与高亮
+      var on = b.dataset.page ? (page === b.dataset.page) : (page === 'board' && b.dataset.cat === state.cat);
+      if (on && b.hidden) on = false;
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
@@ -1066,6 +1075,122 @@
     });
   }
 
+  /* ---------------- 饱食度推荐 ---------------- */
+  // rows 已由引擎按 perCost 降序排好；这里按当前排序口径（perCost / perSell）重排，
+  // 缺失「—」永远置底，同值按名称。排序状态只在 state.satietySort（内存）。
+  function satietySorted(rows) {
+    var key = state.satietySort === 'perSell' ? 'perSell' : 'perCost';
+    return rows.slice().sort(function (a, b) {
+      var va = a[key], vb = b[key];
+      if (va == null && vb == null) return a.name.localeCompare(b.name, 'zh');
+      if (va == null) return 1;
+      if (vb == null) return -1;
+      if (va !== vb) return vb - va;
+      return a.name.localeCompare(b.name, 'zh');
+    });
+  }
+
+  function renderSatiety(rank) {
+    var fb = $('filterbar');
+    if (fb) fb.hidden = true;   // 饱食度推荐不用利润榜的制造源 / 星级筛选；切回利润榜由 renderFilters 恢复
+    var summary = $('satSummary');
+    var wrap = $('satTableWrap');
+    var tbody = $('satTbody');
+    var empty = $('satEmpty');
+    var rows = rank.rows || [];
+    var missing = rank.missing || 0;
+    var key = state.satietySort === 'perSell' ? 'perSell' : 'perCost';
+    var bonusOn = state.highEnergyDiet !== false;   // 高能量饮食法默认开启（仅内存）
+
+    if (summary) {
+      summary.hidden = false;
+      summary.innerHTML =
+        '<div class="rec-summary-main">' +
+          '<span class="rec-summary-title">饱食度推荐</span>' +
+          '<span class="rec-summary-meta">已录入 ' + rows.length + ' 条 / 缺 ' + missing + ' 条</span>' +
+        '</div>' +
+        '<div class="rec-summary-actions sat-actions">' +
+          '<span class="sat-sort-hint">当前按 饱食度÷' + (key === 'perSell' ? '售价' : '成本') + ' 降序 · ' +
+            (bonusOn ? '饱食度 = CSV 原始值 ×1.1 向上取整' : '按 CSV 原始值') + ' · 点表头切换</span>' +
+          '<button type="button" class="sat-bonus' + (bonusOn ? ' on' : '') + '" data-sat-bonus="1" aria-pressed="' + (bonusOn ? 'true' : 'false') + '" title="奇波餐桌 · 高能量饮食法：放入奇波餐桌的食物提供的饱食度 +10%，向上取整。关闭后按 CSV 原始值计算；默认开启。">' +
+            '<span class="sat-bonus-label">高能量饮食法 +10%</span>' +
+            '<span class="sat-bonus-state">' + (bonusOn ? '已开启' : '已关闭') + '</span>' +
+          '</button>' +
+        '</div>';
+    }
+
+    // 没有任何有值行：只显示空态引导，不渲染空表格
+    if (!rows.length) {
+      if (wrap) wrap.hidden = true;
+      if (tbody) tbody.innerHTML = '';
+      if (empty) {
+        empty.hidden = false;
+        empty.innerHTML =
+          '<b>还没有饱食度数据</b>' +
+          '<span>已录入 0 条 / 缺 ' + missing + ' 条（统计范围：料理 / 食材 / 药材）。请在 data/items.csv 的 satiety 列填值后重跑 python build.py，再刷新本页。</span>';
+      }
+      return;
+    }
+    if (empty) { empty.hidden = true; empty.innerHTML = ''; }
+    if (wrap) wrap.hidden = false;
+
+    if (tbody) tbody.innerHTML = satietySorted(rows).map(function (r) {
+      var item = model.byName.get(r.name) || {};
+      var satTitle = bonusOn
+        ? 'CSV 原始值 ' + Engine.fmt(r.baseSatiety, 0) + ' ×1.1，向上取整为 ' + Engine.fmt(r.satiety, 0)
+        : 'CSV 原始值 ' + Engine.fmt(r.baseSatiety, 0) + '（高能量饮食法已关闭）';
+      return '<tr data-name="' + esc(r.name) + '"' + (activeName === r.name ? ' class="active"' : '') + '>' +
+        '<td><div class="cell-item">' +
+          '<div class="' + avatarClass(item) + '">' + avatarInner(item, r.name) + '</div>' +
+          '<div class="nm"><b>' + esc(r.name) + '</b><small>' + esc(r.group || item.group || '') +
+            (item.station ? ' · ' + esc(item.station) : '') + '</small></div>' +
+        '</div></td>' +
+        '<td><span class="tier-stars">' + tierStars(r.tier) + '</span></td>' +
+        '<td class="r num sat-val" title="' + satTitle + '">' + Engine.fmt(r.satiety, 0) + '</td>' +
+        '<td class="r money cost' + (r.cost == null ? ' sat-na' : '') + '">' + (r.cost == null ? '—' : money(r.cost)) + '</td>' +
+        '<td class="r num sat-eff' + (r.perCost == null ? ' sat-na' : '') + '">' + (r.perCost == null ? '—' : Engine.fmt(r.perCost, 3)) + '</td>' +
+        '<td class="r money sell' + (r.sell == null ? ' sat-na' : '') + '">' + (r.sell == null ? '—' : money(r.sell)) + '</td>' +
+        '<td class="r num sat-eff' + (r.perSell == null ? ' sat-na' : '') + '">' + (r.perSell == null ? '—' : Engine.fmt(r.perSell, 3)) + '</td>' +
+        '</tr>';
+    }).join('');
+
+    Array.prototype.forEach.call(document.querySelectorAll('#viewSatiety th[data-sat-sort]'), function (th) {
+      var on = th.dataset.satSort === key;
+      th.classList.toggle('sorted', on);
+      var arrow = th.querySelector('.arrow');
+      if (arrow) arrow.textContent = on ? '▼' : '·';
+    });
+  }
+
+  function bindSatiety() {
+    var view = $('viewSatiety');
+    if (!view) return;
+    view.addEventListener('click', function (e) {
+      var bonusBtn = e.target.closest('[data-sat-bonus]');
+      if (bonusBtn) {
+        state.highEnergyDiet = state.highEnergyDiet === false;   // 默认开启：点一下关闭，再点恢复
+        saveState();
+        render();
+        var nextBtn = view.querySelector('[data-sat-bonus]');
+        if (nextBtn) nextBtn.focus();   // 汇总行重绘后把焦点还给新按钮，键盘可连续切换
+        return;
+      }
+      var th = e.target.closest('th[data-sat-sort]');
+      if (th) {
+        var key = th.dataset.satSort;
+        if (key !== 'perCost' && key !== 'perSell') return;
+        if (state.satietySort !== key) {
+          state.satietySort = key;
+          saveState();
+          render();
+        }
+        return;
+      }
+      var tr = e.target.closest('tbody tr[data-name]');
+      if (tr && $('satTbody') && $('satTbody').contains(tr)) openItem(tr.dataset.name, true);
+    });
+  }
+
   function renderFilters(res, recAll) {
     if (state.page === 'recommend') {
       renderRecFilters(recAll);
@@ -1164,6 +1289,16 @@
         : recAll;
       renderFilters(last, recAll);
       renderRecommend(rec);
+    } else if (state.page === 'satiety') {
+      var satOpts = {
+        rate: state.rate,
+        sellMode: state.sellMode,
+        costUplift: state.costUplift,
+        lowestTier: state.lowestTier,
+        sameTierCost: state.sameTierCost,
+        risenGroups: state.risenGroups
+      };
+      renderSatiety(Engine.satietyRank(model, { compute: satOpts, highEnergy: state.highEnergyDiet !== false }));
     } else {
       renderFilters(last);
       renderTable(last);

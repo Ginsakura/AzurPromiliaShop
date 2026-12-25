@@ -28,9 +28,9 @@
 - [x] 3.1 实现 RFC 3986 percent-encode（仅保留 `A-Z a-z 0-9 - _ . ~`）
 - [x] 3.2 实现 RPC 签名：参数排序 → canonical query → `GET&%2F&` → HMAC-SHA1(`secret + '&'`) → base64
 - [x] 3.3 新增 `--self-test`：断言官方测试向量签名等于 `OLeaidS1JvxuMvnyHOwuJ+uX5qY=`，并跑一遍 `_shot/rise.png` 的 OCR 样本断言，全程不联网、不写文件
-- [x] 3.4 新增凭据读取：`ALIYUN_API_KEY` / `ALIYUN_API_SECRET`，缺失时报出具体变量名并退出非零，不打印密钥值
+- [x] 3.4 新增凭据读取：`ALIYUN_ACCESS_KEY` / `ALIYUN_ACCESS_SECRET`，缺失时报出具体变量名并退出非零，不打印密钥值
 - [x] 3.5 新增 `DescribeDomainRecords` 调用：按 `DomainName` + `RRKeyWord` + `Type=TXT` 查询既有记录
-- [x] 3.6 新增 `AddDomainRecord` / `UpdateDomainRecord`：查到则更新、未查到则新增；`RR` 与 `DomainName` 从记录名拆分，不写死
+- [x] 3.6 新增 `AddDomainRecord` / `UpdateDomainRecord`：查到则更新、未查到则新增；`RR` 与 `DomainName` 由记录名 + `rise.zone` 拆分（`shop-daily-rise.azurpromilia` / `gakutada.cn`），不写死
 - [x] 3.7 新增 `--publish` 开关：仅在显式指定时联网写入；未指定时不发起任何网络写请求
 - [x] 3.8 `--publish` 与 `--dry-run` 互斥，同时出现时 `fail()`
 - [x] 3.9 写入后用 DoH 回读比对：一致则成功退出零；不一致则同时打印两个值并提示 TTL 600 秒延迟，以警告形式退出
@@ -56,3 +56,10 @@
 - [x] 5.8 浏览器验证（`file://` 直开）：只勾「石材」，烹饪区隐藏、制造区显示 5 族；再勾「木材」，确认木炭口径未变
 - [x] 5.9 跑 `openspec validate rise-news-ocr-and-dns-publish --strict`，通过
 - [x] 5.10 清理 `_collect/proto/tmp_*.py`、`_collect/proto/tmp_*.js` 与 `_shot/_*.png` 等临时探测文件
+
+## 6. 输入短名自动映射
+
+- [x] 6.1 `tools/rise_publish.py` 把唯一前缀补全从 `--shot` 专用提升到全部输入来源（`--today` / `--tomorrow` / `--from-file` / `--shot`）：`石`→`石材`、`木`→`木材`、`矿`→`矿物`
+- [x] 6.2 `--self-test` 增加短名补全断言：三个映射、全名不变、多义前缀不猜
+- [x] 6.3 同步 README 与 `openspec/specs/daily-rise/spec.md`
+- [x] 6.4 实测 `--today "石,木,矿" --dry-run`、`--tomorrow "新月薯,糖心包菜,矿" --dry-run`、`--from-file`（短名）均映射成功，歧义输入 `金` 被拒并给候选

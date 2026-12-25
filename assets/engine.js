@@ -438,6 +438,76 @@
   }
 
   /* ============================================================
+     饱食度效率榜（纯数据）
+     - 入参：{ compute, highEnergy } —— compute 与 recommend 相同的五项口径
+       （rate / sellMode / costUplift / lowestTier / sameTierCost）；
+       highEnergy=true 时按「高能量饮食法」给饱食度 +10% 并向上取整（0 仍为 0）
+     - 出参：{ rows, total, missing }
+       rows    仅在允许清单（料理 / 食材 / 药材）内且饱食度有值的物品行，每项
+               { name, tier, group, baseSatiety, satiety, cost, sell, perCost, perSell }；
+               baseSatiety 是 CSV 原始值；satiety 是本次生效值（未开启时等于原始值，
+               开启后为 ceil(原始值 × 1.1)）；效率用生效值计算。
+               默认按 饱食度÷成本 降序，缺失置底、同值按名称
+       total   允许清单内的行总数
+       missing 其中缺饱食度的行数（0 是合法饱食度，不算缺失）
+     - 成本、售价复用与利润榜相同的引擎递归口径；返回纯数据，无副作用
+     ============================================================ */
+  var SATIETY_GROUPS = { '料理': 1, '食材': 1, '药材': 1 };
+
+  // 「高能量饮食法」：饱食度 +10%，游戏内向上取整。
+  // 用整数运算，避免 30 * 1.1 = 33.000000000000004 被 Math.ceil 算成 34。
+  function highEnergySatiety(base) {
+    return Math.floor((base * 11 + 9) / 10);
+  }
+
+  function satietyRank(model, opts) {
+    opts = opts || {};
+    var co = opts.compute || {};
+    var highEnergy = opts.highEnergy === true;
+    var comp = compute(model, {
+      rate: typeof co.rate === 'number' ? co.rate : 0.35,
+      sellMode: co.sellMode || 'all',
+      costUplift: co.costUplift !== false,
+      lowestTier: co.lowestTier !== false,
+      sameTierCost: co.sameTierCost !== false,
+      risenGroups: Array.isArray(co.risenGroups) ? co.risenGroups : []
+    });
+    var rows = [];
+    var total = 0;
+    var missing = 0;
+    model.items.forEach(function (it) {
+      if (!SATIETY_GROUPS[it.group]) return;
+      total++;
+      var baseSat = it.satiety == null || it.satiety === '' ? null : Number(it.satiety);
+      if (baseSat == null || !isFinite(baseSat) || baseSat < 0) { missing++; return; }
+      var sat = highEnergy ? highEnergySatiety(baseSat) : baseSat;
+      var c = comp.unitCost(it.name);
+      var s = comp.sellPrice(it.name);
+      var cost = c && c.complete && c.unit != null && c.unit > 0 ? c.unit : null;
+      var sell = s && s.value != null && s.value > 0 ? s.value : null;
+      rows.push({
+        name: it.name,
+        tier: it.tier,
+        group: it.group,
+        baseSatiety: baseSat,
+        satiety: sat,
+        cost: cost,
+        sell: sell,
+        perCost: cost == null ? null : sat / cost,
+        perSell: sell == null ? null : sat / sell
+      });
+    });
+    rows.sort(function (a, b) {
+      if (a.perCost == null && b.perCost == null) return a.name.localeCompare(b.name, 'zh');
+      if (a.perCost == null) return 1;
+      if (b.perCost == null) return -1;
+      if (b.perCost !== a.perCost) return b.perCost - a.perCost;
+      return a.name.localeCompare(b.name, 'zh');
+    });
+    return { rows: rows, total: total, missing: missing };
+  }
+
+  /* ============================================================
      制作推荐（纯数据）
      - 入参：{ entries, tiers, compute }
        entries  已勾选的涨价条目（大类或材料族，保持勾选顺序）
@@ -1018,6 +1088,7 @@
     consumersOf: consumersOf,
     flatten: function (model, name, opts) { return flatten(model, name, opts || {}); },
     recommend: recommend,
+    satietyRank: satietyRank,
     stationZone: stationZone,
     fmt: fmt,
     round: round

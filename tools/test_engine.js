@@ -311,5 +311,97 @@ let pixelHit = '';
 })(twice[0]);
 ok(!pixelHit, 'recommend 返回值不含像素坐标字段' + (pixelHit ? '（发现 ' + pixelHit + '）' : ''));
 
+{
+console.log('== satietyRank：饱食度效率榜（纯函数）==');
+const SAT = { rate: 0.35, sellMode: 'all', costUplift: true, lowestTier: true, sameTierCost: true, risenGroups: ['金麦', '矿物', '木材'] };
+function satModel(mut) {
+  const copy = JSON.parse(JSON.stringify(DATA));
+  copy.items.forEach((it) => { it.satiety = null; });   // 与真实 CSV 录入进度解耦：基线全部视为未录入
+  if (mut) copy.items.forEach(mut);
+  return Engine.createModel(copy);
+}
+const rankEmpty = Engine.satietyRank(satModel(), { compute: SAT });
+ok(rankEmpty.rows.length === 0 && rankEmpty.total === 233 && rankEmpty.missing === 233, '初始空数据：rows 为空，total=missing=233');
+
+const SAT3 = { '普通金麦面包': 30, '优质蛋烧满味': 20, '普通蛋烧满味': 10 };
+const m3 = satModel((it) => { if (SAT3[it.name] != null) it.satiety = SAT3[it.name]; });
+const r3 = Engine.satietyRank(m3, { compute: SAT });
+ok(r3.rows.length === 3 && r3.total === 233 && r3.missing === 230, '三道料理有值：只收录有值的 3 行，缺 230');
+ok(r3.rows.map((r) => r.name).join('|') === '普通金麦面包|优质蛋烧满味|普通蛋烧满味', '默认按饱食度÷成本降序排列');
+const first = r3.rows[0];
+ok(Object.keys(first).sort().join(',') === 'baseSatiety,cost,group,name,perCost,perSell,satiety,sell,tier', 'rows 字段固定为 name/tier/group/baseSatiety/satiety/cost/sell/perCost/perSell');
+ok(first.tier === item('普通金麦面包').tier && first.group === '料理' && first.baseSatiety === 30 && first.satiety === 30, '行携带 tier / group / baseSatiety / satiety（未开启加成时二者相等）');
+const c3 = m3.compute(SAT);
+const cr = c3.rows.find((x) => x.name === '普通金麦面包');
+near(first.cost, cr.cost, 1e-9, '成本与利润榜同口径');
+near(first.sell, cr.sell, 1e-9, '售价与利润榜同口径');
+near(first.perCost, 30 / cr.cost, 1e-9, 'perCost = 饱食度÷成本');
+near(first.perSell, 30 / cr.sell, 1e-9, 'perSell = 饱食度÷售价');
+
+const mEdge = satModel((it) => {
+  if (it.name === '白糖') it.satiety = 5;
+  if (it.name === '汁石') { it.satiety = 4; it.price = null; }
+  if (it.name === '苍火黄矿') it.satiety = 999;
+});
+const rEdge = Engine.satietyRank(mEdge, { compute: SAT });
+ok(rEdge.rows.map((r) => r.name).join('|') === '白糖|汁石', '有值食材保留；允许清单外的矿物即便填了值也不收录');
+ok(rEdge.total === 233 && rEdge.missing === 231, 'total 按允许清单 233 行统计，missing 排除已录值的行');
+const ju = rEdge.rows.find((r) => r.name === '汁石');
+ok(ju.cost === null && ju.sell === null && ju.perCost === null && ju.perSell === null, '缺成本/售价的食材行效率为 null（前端显示 —）');
+ok(rEdge.rows[rEdge.rows.length - 1].name === '汁石', '缺成本行仍展示且在默认排序下置底');
+
+const mSw = satModel((it) => { if (it.name === '普通蛋烧满味' || it.name === '优质蛋烧满味') it.satiety = 10; });
+const pc = (name, opts) => Engine.satietyRank(mSw, { compute: opts }).rows.find((r) => r.name === name).perCost;
+const basePc = pc('普通蛋烧满味', SAT);
+const noUplift = pc('普通蛋烧满味', Object.assign({}, SAT, { costUplift: false }));
+ok(Math.abs(noUplift - basePc) > 1e-6, 'costUplift 开关联动 perCost');
+const hiBase = pc('优质蛋烧满味', SAT);
+const noLowest = pc('优质蛋烧满味', Object.assign({}, SAT, { lowestTier: false }));
+const noSame = pc('优质蛋烧满味', Object.assign({}, SAT, { sameTierCost: false }));
+ok(Math.abs(noLowest - hiBase) > 1e-6, 'lowestTier 开关联动 perCost');
+ok(Math.abs(noSame - hiBase) > 1e-6, 'sameTierCost 开关联动 perCost');
+const rateR = Engine.satietyRank(mSw, { compute: Object.assign({}, SAT, { rate: 0.5 }) }).rows.find((r) => r.name === '普通蛋烧满味');
+const baseR = Engine.satietyRank(mSw, { compute: SAT }).rows.find((r) => r.name === '普通蛋烧满味');
+ok(rateR.sell !== baseR.sell && rateR.perSell !== baseR.perSell, '倍率变化联动售价与 perSell');
+
+const mChain = satModel((it) => { if (it.name === '普通暖洋洋炖菜') it.satiety = 10; });
+const chainAll = Engine.satietyRank(mChain, { compute: SAT }).rows[0];
+const chainOnly = Engine.satietyRank(mChain, { compute: Object.assign({}, SAT, { sellMode: 'chain' }) }).rows[0];
+ok(chainOnly.sell < chainAll.sell && Math.abs(chainOnly.perCost - chainAll.perCost) < 1e-12, '售价口径只影响售价与 perSell，不改成本口径');
+
+// 高能量饮食法（奇波餐桌）：饱食度 +10% 后向上取整，0 仍为 0；CSV 原始值不变
+const mRound = satModel((it) => {
+  const raw = { '普通金麦面包': 30, '优质蛋烧满味': 20, '普通蛋烧满味': 10, '普通暖洋洋炖菜': 5, '白糖': 1, '蜜汁': 0 };
+  if (raw[it.name] != null) it.satiety = raw[it.name];
+});
+const rOn = Engine.satietyRank(mRound, { compute: SAT, highEnergy: true });
+const onRow = (name) => rOn.rows.find((r) => r.name === name);
+ok(onRow('普通金麦面包').baseSatiety === 30 && onRow('普通金麦面包').satiety === 33, '30 ×1.1 向上取整 → 33（浮点 33.000000000000004 不会算成 34）');
+ok(onRow('优质蛋烧满味').satiety === 22 && onRow('普通蛋烧满味').satiety === 11, '20 → 22、10 → 11');
+ok(onRow('普通暖洋洋炖菜').satiety === 6, '5 ×1.1 = 5.5 向上取整 → 6');
+ok(onRow('白糖').satiety === 2, '1 ×1.1 = 1.1 向上取整 → 2');
+ok(onRow('蜜汁').satiety === 0, '0 是合法饱食度：0 ×1.1 → 0');
+near(onRow('普通金麦面包').perCost, 33 / onRow('普通金麦面包').cost, 1e-9, '开启加成后 perCost 用生效饱食度 33 计算');
+near(onRow('普通金麦面包').perSell, 33 / onRow('普通金麦面包').sell, 1e-9, '开启加成后 perSell 用生效饱食度 33 计算');
+const rOff = Engine.satietyRank(mRound, { compute: SAT });
+ok(rOff.rows.find((r) => r.name === '普通金麦面包').satiety === 30 && rOff.rows.find((r) => r.name === '普通金麦面包').perCost !== onRow('普通金麦面包').perCost, '未传 highEnergy 时按原始值 30 计算（引擎默认不开启，界面默认开启由 app 传入）');
+ok(rOn.rows.length === 6 && rOn.missing === 227 && rOn.total === 233, '0 值行计入已录入，不算 missing');
+
+const satTwice = [Engine.satietyRank(m3, { compute: SAT }), null];
+satTwice[1] = Engine.satietyRank(m3, { compute: SAT });
+ok(JSON.stringify(satTwice[0]) === JSON.stringify(satTwice[1]), 'satietyRank 连续调用深度相等（纯函数幂等）');
+const satBadKeys = new Set(['x', 'y', 'left', 'top', 'width', 'height', 'px', 'x1', 'y1']);
+let satPixelHit = '';
+(function walk(v) {
+  if (!v || typeof v !== 'object' || satPixelHit) return;
+  if (Array.isArray(v)) { v.forEach(walk); return; }
+  Object.keys(v).forEach((k) => {
+    if (satBadKeys.has(k)) { satPixelHit = k; return; }
+    walk(v[k]);
+  });
+})(satTwice[0]);
+ok(!satPixelHit, 'satietyRank 返回值不含像素坐标字段' + (satPixelHit ? '（发现 ' + satPixelHit + '）' : ''));
+
+}
 console.log(`\n通过 ${pass} / 失败 ${fail}`);
 process.exit(fail ? 1 : 0);

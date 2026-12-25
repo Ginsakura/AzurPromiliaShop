@@ -69,7 +69,7 @@ OCR 结果在进入该校验之前 MUST 先做一次「唯一前缀补全」：�
 
 `--publish` MUST 与 `--dry-run` 互斥：两者同时出现时脚本 MUST 拒绝运行。
 
-写入流程 MUST 为：`DescribeDomainRecords` 按记录名与 `TXT` 类型查询既有记录；存在则 `UpdateDomainRecord`，不存在则 `AddDomainRecord`。`RR` 与 `DomainName` MUST 从记录名拆分（`shop-daily-rise` / `azurpromilia.gakutada.cn`），MUST NOT 写死。
+写入流程 MUST 为：`DescribeDomainRecords` 按记录名与 `TXT` 类型查询既有记录；存在则 `UpdateDomainRecord`，不存在则 `AddDomainRecord`。`RR` 与 `DomainName` MUST 由记录名与配置的云解析域名 `rise.zone` 拆分（当前 `shop-daily-rise.azurpromilia.gakutada.cn` + `gakutada.cn` → `RR=shop-daily-rise.azurpromilia` / `DomainName=gakutada.cn`），MUST NOT 写死；记录名不在 `zone` 下时 MUST 拒绝运行，MUST 只写配置里这一条记录。
 
 #### Scenario: 首次创建记录
 
@@ -90,7 +90,7 @@ OCR 结果在进入该校验之前 MUST 先做一次「唯一前缀补全」：�
 
 ### Requirement: 发布脚本凭据只从环境变量读取
 
-凭据 MUST 只从环境变量读取：`ALIYUN_API_KEY` 与 `ALIYUN_API_SECRET`。
+凭据 MUST 只从环境变量读取：`ALIYUN_ACCESS_KEY` 与 `ALIYUN_ACCESS_SECRET`。
 
 脚本 MUST NOT 接受命令行明文凭据，MUST NOT 把凭据写进留档文件，MUST NOT 在日志、异常或调试输出中回显凭据值。
 
@@ -98,15 +98,15 @@ OCR 结果在进入该校验之前 MUST 先做一次「唯一前缀补全」：�
 
 #### Scenario: 凭据缺失
 
-- **WHEN** 以 `--publish` 运行但未设置 `ALIYUN_API_SECRET`
-- **THEN** 脚本 MUST 退出非零并提示缺少 `ALIYUN_API_SECRET`
-- **AND** MUST NOT 发起任何 API 请求，MUST NOT 打印 `ALIYUN_API_KEY` 的值
+- **WHEN** 以 `--publish` 运行但未设置 `ALIYUN_ACCESS_SECRET`
+- **THEN** 脚本 MUST 退出非零并提示缺少 `ALIYUN_ACCESS_SECRET`
+- **AND** MUST NOT 发起任何 API 请求，MUST NOT 打印 `ALIYUN_ACCESS_KEY` 的值
 
 #### Scenario: 留档不含凭据
 
 - **WHEN** 以 `--publish` 成功写入并生成留档文件
 - **THEN** 留档文件 MUST 只含时间、记录名、base64 值与解码明文
-- **AND** MUST NOT 出现 `ALIYUN_API_KEY` 或 `ALIYUN_API_SECRET` 的任何内容
+- **AND** MUST NOT 出现 `ALIYUN_ACCESS_KEY` 或 `ALIYUN_ACCESS_SECRET` 的任何内容
 
 ### Requirement: 阿里云 RPC 签名可通过官方测试向量验证
 
@@ -136,6 +136,23 @@ OCR 结果在进入该校验之前 MUST 先做一次「唯一前缀补全」：�
 - **WHEN** 写入成功但 DoH 回读的值仍是旧值（TTL 未过期）
 - **THEN** 脚本 MUST 同时打印写入值与回读值，并提示可能需等待 TTL 过期
 - **AND** MUST NOT 报告为完全成功
+
+### Requirement: 发布脚本对短名输入做唯一前缀补全
+
+发布脚本 MUST 对 `--today`、`--tomorrow`、`--from-file`、`--shot` 读到的每个名字做唯一前缀补全：若该词是合法名集合中某一个名字的真前缀且只命中这一个，MUST 自动替换为该全名并打印补全提示（如 `石` → `石材`、`木` → `木材`、`矿` → `矿物`）。
+
+补全 MUST 只作用于输入；历史表与 DNS 载荷里 MUST 写规范全名。已经是合法全名的名字 MUST 保持不变；匹配到零个或多个候选时 MUST NOT 猜测，MUST 交给合法名校验报错并列出候选。
+
+#### Scenario: 手工短名输入同样自动映射
+
+- **WHEN** 以 `--today 石,木,矿 --dry-run` 运行
+- **THEN** 脚本分别打印 `[补全] 「石」→「石材」`、`[补全] 「木」→「木材」`、`[补全] 「矿」→「矿物」`
+- **AND** 载荷的日期数组里是 `石材`、`木材`、`矿物`
+
+#### Scenario: 歧义前缀不猜
+
+- **WHEN** 输入的词同时命中多个合法名（如 `金`）
+- **THEN** 脚本 MUST NOT 替换，校验失败并列出近似候选
 
 ### Requirement: 涨价传导终点扩展为木炭与盐
 

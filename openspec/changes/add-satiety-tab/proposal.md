@@ -29,3 +29,12 @@
 - 代码：`build.py`、`tools/apply_live.py`、`assets/engine.js`、`assets/app.js`、`index.html`、`assets/style.css`（少量）。
 - 流程：用户后续手动补数据的工作流为「编辑 data/items.csv 的 satiety 列 → 重跑 python build.py → 刷新页面」；采集流水线 apply_live.py 修复后写回不再丢列。
 - 不受影响：`data/recipes.csv`、每日涨价发布链路（tools/rise_publish.py 等）、星级筛选、利润榜既有计算、制作推荐视图代码（保留但不可达）。
+
+## 追加修订（2026-12-26）
+
+用户随后完成首轮饱食度录入并提出：新增「高能量饮食法 +10%」开关（能力卡：放入奇波餐桌的食物饱食度 +10%，星识等级需达 20 级）；作物、花卉、肉蛋奶没有饱食度；开关默认开启；+10% 向上取整。据此：
+
+- 数据：`satiety` 语义由「正整数」修正为「非负整数」；0 合法（白糖、蜜汁原始值 0 保留并计入已录入）。作物/花卉/肉蛋奶 58 个占位 0 清为空。当前已录入 233（料理 225 + 食材 8），缺 0，药材 0 行。
+- UI：饱食度推荐视图汇总区新增默认开启的切换按钮；开启时生效饱食度 = ceil(CSV 原始值 ×1.1)（整数运算），关闭时用原始值；CSV 只存原始值、不写回加成；状态仅存内存，刷新恢复默认。
+- 引擎：`satietyRank(model, opts)` 增 `opts.highEnergy` 与 `rows[].baseSatiety`；`satiety` 为生效值并用于两个效率比值。
+- 其余范围（制作推荐保持隐藏、不修 app.js:436、apply_live 列清单、不引入浏览器存储）不变。

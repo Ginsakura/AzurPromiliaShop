@@ -11,8 +11,11 @@
   python tools/rise_publish.py --shot _shot/rise.png --dry-run
   python tools/rise_publish.py --shot _shot/rise.png --ocr-debug --dry-run
 
-  # 直接写阿里云 DNS（需 ALIYUN_API_KEY / ALIYUN_API_SECRET）
+  # 直接写阿里云 DNS（需 ALIYUN_ACCESS_KEY / ALIYUN_ACCESS_SECRET）
   python tools/rise_publish.py --shot _shot/rise.png --publish
+
+  # 短名自动映射：石→石材、木→木材、矿→矿物（--today/--tomorrow/--from-file 都生效）
+  python tools/rise_publish.py --today "石,木,矿" --dry-run
 
   # 只给明日：今日从历史表自动填充（上一次发布写下的次日预测）
   python tools/rise_publish.py --tomorrow 金麦,金沙南瓜,矿物
@@ -22,7 +25,7 @@
   python tools/rise_publish.py --import-archives     # 把 tools/out/rise-*.txt 导入历史表
   python tools/rise_publish.py --show-history        # 看最近 20 天
 
-  # 离线自检：签名测试向量 + OCR 样本 + 历史表读写，不联网不写文件
+  # 离线自检：签名测试向量 + OCR 样本 + 短名映射 + 历史表读写，不联网不写文件
   python tools/rise_publish.py --self-test
 
 默认取 UTC+8 当天为「今日键」，次日键由当日 +1 天生成。载荷形如
@@ -636,6 +639,13 @@ ALIYUN_ENDPOINT = "https://dns.aliyuncs.com/"
 ALIYUN_API_VERSION = "2015-01-09"
 DEFAULT_TTL = 600
 
+# 云解析里当前承载行情的 TXT 记录（可在 data/config.json 的 rise.record / rise.zone 覆盖）。
+# 注意：zone 是阿里云云解析控制台里那个「域名」（RAM 资源粒度也是它），
+# 记录名 shop-daily-rise.azurpromilia.gakutada.cn 在 gakutada.cn 这个域名下，
+# RR = shop-daily-rise.azurpromilia，不是 shop-daily-rise。
+DEFAULT_RISE_RECORD = "shop-daily-rise.azurpromilia.gakutada.cn"
+DEFAULT_RISE_ZONE = "gakutada.cn"
+
 # 官方文档的签名测试向量（DescribeRegions 示例）。实现必须能算出这个值，
 # 否则签名细节（编码规则 / 参数排序）一定写错了。
 SIGN_TEST_PARAMS = {
@@ -677,10 +687,11 @@ def self_test_signature() -> None:
 
 
 def aliyun_credentials() -> tuple[str, str]:
+    """读阿里云长期 AccessKey：优先 ALIYUN_ACCESS_KEY / ALIYUN_ACCESS_SECRET，兼容旧名 ALIYUN_API_KEY / ALIYUN_API_SECRET。"""
     import os
-    key = (os.environ.get("ALIYUN_API_KEY") or "").strip()
-    secret = (os.environ.get("ALIYUN_API_SECRET") or "").strip()
-    missing = [n for n, v in (("ALIYUN_API_KEY", key), ("ALIYUN_API_SECRET", secret)) if not v]
+    key = (os.environ.get("ALIYUN_ACCESS_KEY") or os.environ.get("ALIYUN_API_KEY") or "").strip()
+    secret = (os.environ.get("ALIYUN_ACCESS_SECRET") or os.environ.get("ALIYUN_API_SECRET") or "").strip()
+    missing = [n for n, v in (("ALIYUN_ACCESS_KEY", key), ("ALIYUN_ACCESS_SECRET", secret)) if not v]
     if missing:
         fail("缺少环境变量：" + "、".join(missing) +
              "（--publish 需要阿里云 AccessKey，请先设置再运行；凭据不会写进任何文件）")
@@ -725,8 +736,27 @@ def aliyun_call(action: str, params: dict, key: str, secret: str, endpoint: str)
     raise AssertionError  # 不可达
 
 
-def split_record(record: str) -> tuple[str, str]:
-    """'shop-daily-rise.azurpromilia.gakutada.cn' -> ('shop-daily-rise', 'azurpromilia.gakutada.cn')。"""
+def split_record(record: str, zone: str = "") -> tuple[str, str]:
+    """把完整记录名拆成 (RR, DomainName)。
+
+    给了 zone（云解析里实际托管该记录的域名）时按 zone 切：
+      'shop-daily-rise.azurpromilia.gakutada.cn' + 'gakutada.cn'
+        -> ('shop-daily-rise.azurpromilia', 'gakutada.cn')
+    记录名不在 zone 下直接拒绝——保证脚本只会碰配置里这一条记录。
+    没给 zone 才退回旧口径（第一段当 RR），只对单级 RR 成立。
+    """
+    record = record.strip().strip(".").lower()
+    zone = zone.strip().strip(".").lower()
+    if not record:
+        fail("记录名为空")
+    if zone:
+        suffix = "." + zone
+        if record == zone or not record.endswith(suffix):
+            fail(f"记录名「{record}」不在云解析域名「{zone}」下：脚本只允许改配置里的这一条记录")
+        rr = record[: -len(suffix)]
+        if not rr:
+            fail(f"记录名「{record}」拆不出主机记录 RR")
+        return rr, zone
     parts = record.split(".")
     if len(parts) < 3:
         fail(f"记录名「{record}」无法拆出 RR 与域名：至少需要三段，例如 shop-daily-rise.example.com")
@@ -747,9 +777,11 @@ def find_record(rr: str, domain: str, key: str, secret: str, endpoint: str):
     return None
 
 
-def publish_record(record: str, value: str, key: str, secret: str, endpoint: str) -> str:
-    """写入 TXT 记录，返回 'created' 或 'updated'。"""
-    rr, domain = split_record(record)
+def publish_record(record: str, value: str, key: str, secret: str, endpoint: str,
+                   zone: str = "") -> str:
+    """写入 TXT 记录，返回 'created' 或 'updated'。只动 record 指定的那一条。"""
+    rr, domain = split_record(record, zone)
+    log(f"目标记录：RR={rr} / DomainName={domain} / Type=TXT（{rr}.{domain}）")
     existing = find_record(rr, domain, key, secret, endpoint)
     if existing:
         aliyun_call("UpdateDomainRecord", {
@@ -803,7 +835,7 @@ def readback_doh(record: str) -> str | None:
     return None
 
 def _complete_list(names: list[str], legal: set[str]) -> list[str]:
-    """对 OCR 结果做唯一前缀补全，并打印补全提示。"""
+    """对输入做唯一前缀补全（OCR、手工 --today/--tomorrow、--from-file 共用），并打印补全提示。"""
     out: list[str] = []
     for n in names:
         full, changed = complete_prefix(n, legal)
@@ -828,9 +860,58 @@ def run_self_test() -> int:
         log(f"[OK] OCR 样本自检通过：今日 {today} / 明日 {tomorrow}")
     else:
         log(f"[SKIP] 找不到 OCR 样本 {sample}，跳过样本断言")
+    self_test_short_names()
     self_test_history()
+    self_test_record_target()
     log("[OK] 自检完成")
     return 0
+
+
+def self_test_short_names() -> None:
+    """短名补全自检：石/木/矿 → 石材/木材/矿物；全名不变，歧义/无匹配不猜。"""
+    legal, _families, _groups, _prefixes = load_name_sets()
+    for short, full in {"石": "石材", "木": "木材", "矿": "矿物"}.items():
+        got, changed = complete_prefix(short, legal)
+        if got != full or not changed:
+            fail(f"短名补全自检失败：{short} 得到 {got}（changed={changed}），期望 {full}")
+        if complete_prefix(full, legal) != (full, False):
+            fail(f"短名补全自检失败：全名 {full} 不应再被改写")
+    # 多义前缀：合法名首字若命中多个名字，必须原样返回、交给校验报候选
+    firsts: dict[str, int] = {}
+    for n in legal:
+        firsts[n[0]] = firsts.get(n[0], 0) + 1
+    for first, cnt in firsts.items():
+        if cnt > 1:
+            if complete_prefix(first, legal) != (first, False):
+                fail(f"短名补全自检失败：多义前缀 {first}（{cnt} 个候选）不应被补全")
+            break
+    log("[OK] 短名补全自检通过：石→石材、木→木材、矿→矿物（全名与多义前缀不受影响）")
+
+
+def self_test_record_target() -> None:
+    """发布目标自检：记录名按 zone 切出的 RR / DomainName 必须与 config.json 一致。"""
+    rr, dom = split_record("shop-daily-rise.azurpromilia.gakutada.cn", "gakutada.cn")
+    if (rr, dom) != ("shop-daily-rise.azurpromilia", "gakutada.cn"):
+        fail(f"记录名拆分错误：得到 RR={rr} DomainName={dom}")
+    rr_old, dom_old = split_record("shop-daily-rise.azurpromilia.gakutada.cn")
+    if (rr_old, dom_old) != ("shop-daily-rise", "azurpromilia.gakutada.cn"):
+        fail(f"无 zone 时的旧口径拆分异常：RR={rr_old} DomainName={dom_old}")
+    try:
+        split_record("shop-daily-rise.azurpromilia.gakutada.cn", "example.com")
+    except SystemExit:
+        pass
+    else:
+        fail("记录名不在 zone 下时没有拒绝")
+    cfg_path = DATA / "config.json"
+    record, zone = DEFAULT_RISE_RECORD, DEFAULT_RISE_ZONE
+    if cfg_path.exists():
+        rise_cfg = json.loads(cfg_path.read_text(encoding="utf-8-sig")).get("rise") or {}
+        record = rise_cfg.get("record") or record
+        zone = rise_cfg.get("zone") or zone
+    rr, dom = split_record(record, zone)
+    if rr + "." + dom != record.strip().strip(".").lower():
+        fail(f"配置的记录名 {record} 与拆分结果 {rr}.{dom} 不一致")
+    log(f"[OK] 发布目标自检通过：{record}（RR={rr} / DomainName={dom} / TXT）")
 
 
 def self_test_history() -> None:
@@ -914,7 +995,7 @@ def main() -> int:
                     help="从游戏内新闻截图读涨价材料，可重复；与 --today 叠加")
     ap.add_argument("--ocr-debug", action="store_true", help="打印 OCR 每行文本、高亮区间与置信度")
     ap.add_argument("--publish", action="store_true",
-                    help="生成后调用阿里云 DNS 写入 TXT 记录（需 ALIYUN_API_KEY / ALIYUN_API_SECRET）")
+                    help="生成后调用阿里云 DNS 写入 TXT 记录（需 ALIYUN_ACCESS_KEY / ALIYUN_ACCESS_SECRET）")
     ap.add_argument("--self-test", action="store_true",
                     help="跑签名测试向量与 OCR 样本断言后退出，不写任何文件")
     ap.add_argument("--date", help="今日键，YYYYMMDD，默认 UTC+8 当天")
@@ -959,9 +1040,10 @@ def main() -> int:
             log(f"截图 {Path(shot).name}：今日 {len(s_today)} 个 / 明日 {len(s_tomorrow)} 个")
             today.extend(s_today)
             tomorrow.extend(s_tomorrow)
-        # 唯一前缀补全（'石' -> '石材'、'木' -> '木材'）
-        today = _complete_list(today, legal)
-        tomorrow = _complete_list(tomorrow, legal)
+    # 唯一前缀补全（'石' -> '石材'、'木' -> '木材'、'矿' -> '矿物'）：
+    # 手工 --today/--tomorrow、--from-file、--shot 以及历史回填都走这一步
+    today = _complete_list(today, legal)
+    tomorrow = _complete_list(tomorrow, legal)
     if not today:
         key = day.strftime("%Y%m%d")
         filled = lookup_history(key)
@@ -980,11 +1062,14 @@ def main() -> int:
     check_capacity(value)
     plain = json.dumps(obj, ensure_ascii=False)
 
-    record = "shop-daily-rise.azurpromilia.gakutada.cn"
+    record = DEFAULT_RISE_RECORD
+    zone = DEFAULT_RISE_ZONE
     cfg_path = DATA / "config.json"
     if cfg_path.exists():
         cfg = json.loads(cfg_path.read_text(encoding="utf-8-sig"))
-        record = (cfg.get("rise") or {}).get("record") or record
+        rise_cfg = cfg.get("rise") or {}
+        record = rise_cfg.get("record") or record
+        zone = rise_cfg.get("zone") or zone
 
     out_dir = Path(args.out_dir) if args.out_dir else DEFAULT_OUT_DIR
     if args.dry_run:
@@ -1029,7 +1114,7 @@ def main() -> int:
     log("")
     log("---- 写入阿里云 DNS ----")
     log(f"端点：{endpoint}")
-    action = publish_record(record, value, key, secret, endpoint)
+    action = publish_record(record, value, key, secret, endpoint, zone)
     log(f"[OK] 已{'创建' if action == 'created' else '更新'}记录：{record}")
 
     back = readback_doh(record)

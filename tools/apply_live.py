@@ -8,8 +8,8 @@
 
     python tools/apply_live.py --items _collect/live-items.csv --recipes _collect/live-recipes.csv
 
-items.csv 需要的列（缺列按默认值）：
-    name,category,tier,group,price,price_basis,confidence,source,alias,note
+items.csv 需要的列（缺列按默认值，与 data/items.csv 表头顺序一致）：
+    name,category,tier,group,station,kind,satiety,price,price_basis,confidence,source,alias,note
 recipes.csv 需要的列：
     product,ingredient,qty,confidence,note
 
@@ -27,8 +27,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 
-ITEM_FIELDS = ["name", "category", "tier", "group", "price", "price_basis",
-               "confidence", "source", "alias", "note"]
+ITEM_FIELDS = ["name", "category", "tier", "group", "station", "kind", "satiety",
+               "price", "price_basis", "confidence", "source", "alias", "note"]
 RECIPE_FIELDS = ["product", "ingredient", "qty", "confidence", "note"]
 
 

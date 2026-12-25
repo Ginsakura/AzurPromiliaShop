@@ -139,7 +139,9 @@
         <button type="button" data-cat="半成品" aria-pressed="false">半成品</button>
         <button type="button" data-cat="risen" class="on" aria-pressed="true">涨价链</button>
         <span class="tabs-sep" aria-hidden="true"></span>
-        <button type="button" data-page="recommend" aria-pressed="false">制作推荐</button>
+        <button type="button" data-page="satiety" aria-pressed="false">饱食度推荐</button>
+        <!-- 制作推荐入口暂时隐藏：功能目前不可用（视图逻辑保留休眠，不再有可见入口） -->
+        <button type="button" data-page="recommend" aria-pressed="false" hidden>制作推荐</button>
       </div>
       <select class="sort" id="sort" aria-label="排序">
         <option value="ratio">按利润比 ↓</option>
@@ -184,6 +186,30 @@
         </section>
       </div>
       <div class="rec-empty" id="recEmpty" hidden></div>
+    </section>
+
+    <!-- 饱食度推荐：按「每点饱食度花多少成本 / 能卖多少钱」给料理、食材、药材排名 -->
+    <section id="viewSatiety" role="tabpanel" aria-label="饱食度推荐" hidden>
+      <div class="rec-summary sat-summary" id="satSummary"></div>
+      <div class="table-card sat-card" id="satTableWrap" hidden>
+        <div class="table-scroll">
+          <table class="items satiety">
+            <thead>
+              <tr>
+                <th>名称</th>
+                <th>星级</th>
+                <th class="r">饱食度</th>
+                <th class="r">成本</th>
+                <th class="sat-sort r" data-sat-sort="perCost">饱食度÷成本 <span class="arrow">▼</span></th>
+                <th class="r">售价</th>
+                <th class="sat-sort r" data-sat-sort="perSell">饱食度÷售价 <span class="arrow">·</span></th>
+              </tr>
+            </thead>
+            <tbody id="satTbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="rec-empty sat-empty" id="satEmpty" hidden></div>
     </section>
 
     <section id="viewBoard" role="tabpanel" aria-label="利润榜" hidden>

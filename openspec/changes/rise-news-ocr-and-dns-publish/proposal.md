@@ -36,7 +36,7 @@
 ## Impact
 
 - **前端引擎**：`assets/engine.js` 顶部 `RISE_STOP_ITEMS` 加一项。`model.compute()` 与 `Engine.recommend()` 的代码逻辑不变，仅数据口径变化。
-- **发布脚本**：`tools/rise_publish.py` 新增 OCR 与 DNS 两个模块（同文件内函数段，保持单文件可复制执行），新增环境变量 `ALIYUN_API_KEY` / `ALIYUN_API_SECRET`。
+- **发布脚本**：`tools/rise_publish.py` 新增 OCR 与 DNS 两个模块（同文件内函数段，保持单文件可复制执行），新增环境变量 `ALIYUN_ACCESS_KEY` / `ALIYUN_ACCESS_SECRET`。
 - **依赖**：OCR 复用仓库已有的 `requirements-tools.txt`（RapidOCR + OpenCV + Pillow + numpy），不新增第三方包；DNS 写入只用标准库 `urllib` / `hmac` / `hashlib`。
 - **测试**：`tools/test_engine.js` 增加盐终点断言与「石材不再进烹饪区」断言；`tools/rise_publish.py` 增加签名向量自检与 OCR 解析的离线用例（用 `_shot/rise.png` 作为固定样本）。
 - **文档**：`README.md` 每日行情章节、`GROUPS.md` 复核提示。

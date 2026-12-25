@@ -2,7 +2,7 @@
 
 ### Requirement: items.csv 饱食度列契约
 
-`data/items.csv` MUST 在表头新增 `satiety` 列，位置紧靠 `price` 列之前（第 7 列，全表 13 列）；全部数据行 MUST 含该列，允许以空值占位。饱食度数值 MUST 只允许出现在 `group` ∈ {`料理`, `食材`, `药材`} 的行（`药材` 为预留组，当前无该组行）；其余组的行 `satiety` MUST 为空。空值语义 MUST 是「数据缺失」，MUST NOT 解释为 0。合法取值为正整数（游戏内饱食度点数）。
+`data/items.csv` MUST 在表头新增 `satiety` 列，位置紧靠 `price` 列之前（第 7 列，全表 13 列）；全部数据行 MUST 含该列，允许以空值占位。饱食度数值 MUST 只允许出现在 `group` ∈ {`料理`, `食材`, `药材`} 的行（`药材` 为预留组，当前无该组行）；其余组的行 `satiety` MUST 为空。空值语义 MUST 是「数据缺失」，MUST NOT 解释为 0。合法取值为非负整数（游戏内原始饱食度点数）；0 合法（白糖、蜜汁的原始值即为 0），MUST 计入已录入并参与排名。`作物`、`花卉`、`肉蛋奶` 没有饱食度，其行 `satiety` MUST 留空。CSV MUST 只保存游戏内原始值，页面的高能量饮食法加成 MUST NOT 回写该列。
 
 #### Scenario: 全行插列后既有数据不受扰动
 
@@ -19,6 +19,17 @@
 
 - **WHEN** 某料理行的 `satiety` 被填为 `-5` 或 `abc`
 - **THEN** `build.py` MUST 输出 warning 并按缺失处理，MUST NOT 中止产物生成
+
+#### Scenario: 0 是合法原始值而非缺失
+
+- **WHEN** 某允许清单内的行（如 `白糖` 或 `蜜汁`）`satiety=0` 并运行构建
+- **THEN** `build.py` MUST 不因此告警，产物中该物品的 `satiety` MUST 为 0（而非 null）
+- **AND** 页面 MUST 显示 `0`、将其计入「已录入」，效率为 0 排在末尾；关闭加成时显示原始值 0，开启加成后仍为 0
+
+#### Scenario: 无饱食度的作物、花卉、肉蛋奶不录入
+
+- **WHEN** `group` 为 `作物` / `花卉` / `肉蛋奶` 的行 `satiety` 为空并运行构建
+- **THEN** 产物中这些行 MUST 为 null，MUST NOT 产生 warning，页面 MUST NOT 将其计入「已录入」或渲染进排名表
 
 ### Requirement: 构建产物与数据库携带饱食度
 
@@ -62,15 +73,31 @@
 - **WHEN** 某食材行有饱食度但引擎无法算出成本（缺配方且缺价）
 - **THEN** 该行 MUST 仍显示，饱食度÷成本 MUST 为「—」并在默认排序下置于末尾
 
+### Requirement: 高能量饮食法加成开关
+
+饱食度推荐视图 MUST 在汇总区提供「高能量饮食法 +10%」开关按钮，默认开启。开启时生效饱食度 MUST = CSV 原始值 ×1.1 后向上取整（用整数运算，0 仍为 0），关闭时 MUST = CSV 原始值；显示的饱食度与两个效率比值 MUST 以生效饱食度计算，并 MUST 提供原始值提示。加成 MUST 只影响页面显示与效率，CSV MUST NOT 被改写。状态切换视图后保持、刷新页面后恢复默认开启，且 MUST 只存内存：MUST NOT 写入 localStorage / sessionStorage / cookie 或 URL。按钮 MUST 支持键盘操作并带 aria-pressed。
+
+#### Scenario: 高能量饮食法默认开启且向上取整
+
+- **WHEN** CSV 中某料理原始饱食度为 30（或 5 / 1 / 0），用户进入饱食度推荐视图
+- **THEN** 开关 MUST 默认呈开启态，饱食度 MUST 显示 33（分别对应 6 / 2 / 0），饱食度÷成本与饱食度÷售价 MUST 用生效值计算
+- **AND** 点击开关或用键盘 Enter / Space 切换为关闭后 MUST 显示并计算原始值（30 / 5 / 1 / 0），再次开启 MUST 恢复加成；切换视图后状态保持，刷新页面 MUST 恢复默认开启，全程 CSV 原始值不变
+
+#### Scenario: 关闭加成后恢复原始值排序
+
+- **WHEN** 用户关闭「高能量饮食法 +10%」
+- **THEN** 表格与效率比值 MUST 全部按 CSV 原始值重算、重排，原始饱食度为 0 的白糖、蜜汁 MUST 仍为 0 并留在榜底
+
 ### Requirement: 排名计算为纯函数 Engine.satietyRank
 
-`assets/engine.js` MUST 新增并 UMD 导出纯函数 `satietyRank(model, opts)`，入参含与 `recommend` 相同的 `compute` 五项口径（rate / sellMode / costUplift / lowestTier / sameTierCost）。返回值 MUST 为纯数据对象 `{ rows, total, missing }`：`rows` 每项含 name / tier / group / satiety / cost / sell / perCost / perSell，`total` 为允许清单内行总数，`missing` 为其中缺饱食度的行数。返回值 MUST NOT 含 DOM 引用或像素几何字段，无副作用，相同输入连续两次调用 MUST 深度相等。
+`assets/engine.js` MUST 新增并 UMD 导出纯函数 `satietyRank(model, opts)`，入参含与 `recommend` 相同的 `compute` 五项口径（rate / sellMode / costUplift / lowestTier / sameTierCost）与可选布尔 `highEnergy`（缺省 false，即引擎默认不加成；界面默认开启并显式传入）。开启时生效饱食度 MUST 按 ceil(原始值 × 1.1) 向上取整（整数运算）并用于 perCost / perSell。返回值 MUST 为纯数据对象 `{ rows, total, missing }`：`rows` 每项含 name / tier / group / baseSatiety / satiety / cost / sell / perCost / perSell（baseSatiety 为 CSV 原始值，satiety 为生效值），`total` 为允许清单内行总数，`missing` 为其中缺饱食度的行数。返回值 MUST NOT 含 DOM 引用或像素几何字段，无副作用，相同输入连续两次调用 MUST 深度相等。
 
 #### Scenario: 纯函数可离线测试且幂等
 
 - **WHEN** 在 `tools/test_engine.js` 中以相同参数连续调用两次 `Engine.satietyRank(model, opts)`
 - **THEN** 两次返回值 MUST 深度相等且不含像素坐标字段
 - **AND** 切换 `opts.compute` 中任一成本开关后返回的 perCost MUST 同步变化
+- **AND** `opts.highEnergy=true` 时 30→33、20→22、10→11、5→6、1→2、0→0，`baseSatiety` MUST 保持原始值，`perCost` / `perSell` MUST 用生效值计算；不传 `highEnergy` 时 MUST 按原始值计算
 
 ### Requirement: 汇总行与空态引导
 

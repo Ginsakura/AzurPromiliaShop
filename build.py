@@ -29,6 +29,7 @@ AVATAR_DIR = DATA / "avatars"
 VALID_CATEGORIES = {"原材料", "半成品", "成品"}
 VALID_BASIS = {"原价", "涨后", "未知"}
 VALID_CONFIDENCE = {"高", "中", "低"}
+SATIETY_GROUPS = {"料理", "食材", "药材"}
 
 
 def log(msg: str) -> None:
@@ -125,13 +126,26 @@ def load(config_path: Path):
             warnings.append(f"「{name}」价格 {price} 非正数")
             price, basis = None, "未知"
 
+        group = row.get("group", "") or "未分类"
+        satiety_raw = (row.get("satiety") or "").strip()
+        satiety = to_number(satiety_raw)
+        if satiety is None and satiety_raw not in {"", "-", "?", "未知"}:
+            warnings.append(f"「{name}」satiety「{satiety_raw}」非法，按缺失处理")
+        elif satiety is not None and group not in SATIETY_GROUPS:
+            warnings.append(f"「{name}」group「{group}」不在饱食度允许清单（料理/食材/药材）内，satiety 按缺失处理")
+            satiety = None
+        elif satiety is not None and (not isinstance(satiety, int) or satiety < 0):
+            warnings.append(f"「{name}」satiety {satiety} 不是非负整数（0 合法），按缺失处理")
+            satiety = None
+
         items.append({
             "name": name,
             "category": category,
             "tier": int(to_number(row.get("tier")) or 0),
-            "group": row.get("group", "") or "未分类",
+            "group": group,
             "station": row.get("station", "") or "",
             "kind": row.get("kind", "") or "",
+            "satiety": satiety,
             "price": price,
             "basis": basis,
             "confidence": conf,
@@ -247,6 +261,7 @@ def write_db(payload: dict, path: Path) -> None:
             grp         TEXT,
             station     TEXT,
             kind        TEXT,
+            satiety     INTEGER,
             price       REAL,
             price_basis TEXT,
             confidence  TEXT,
@@ -268,9 +283,10 @@ def write_db(payload: dict, path: Path) -> None:
     )
     for it in payload["items"]:
         cur.execute(
-            "INSERT INTO items(name,category,tier,grp,station,kind,price,price_basis,confidence,source,alias,note,icon)"
-            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO items(name,category,tier,grp,station,kind,satiety,price,price_basis,confidence,source,alias,note,icon)"
+            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (it["name"], it["category"], it["tier"], it["group"], it.get("station", ""), it.get("kind", ""),
+             it.get("satiety"),
              it["price"], it["basis"], it["confidence"], it["source"], "、".join(it["alias"]), it["note"], it.get("icon")),
         )
     for r in payload["recipes"]:

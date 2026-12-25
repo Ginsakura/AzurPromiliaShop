@@ -112,8 +112,8 @@ signature = base64(hmac_sha1(key=secret + '&', msg=sts))
 ### 新增环境变量
 
 ```
-ALIYUN_API_KEY         AccessKey ID
-ALIYUN_API_SECRET      AccessKey Secret
+ALIYUN_ACCESS_KEY         AccessKey ID（RAM 用户的长期 AK；脚本不支持 STS SecurityToken / RAM 角色）
+ALIYUN_ACCESS_SECRET      AccessKey Secret
 ALIYUN_DNS_ENDPOINT    可选，默认 https://dns.aliyuncs.com/
 ```
 
@@ -133,9 +133,11 @@ ALIYUN_DNS_ENDPOINT    可选，默认 https://dns.aliyuncs.com/
 ### DNS 调用
 
 ```
-DescribeDomainRecords  DomainName=azurpromilia.gakutada.cn, RRKeyWord=shop-daily-rise, Type=TXT
-AddDomainRecord       DomainName, RR, Type=TXT, Value=<base64>, TTL=600
-UpdateDomainRecord    RecordId, RR, Type=TXT, Value=<base64>, TTL=600
+# 2026-12-26 修正：记录实际挂在云解析域名 gakutada.cn 下（控制台里的「域名」），
+# 不是 azurpromilia.gakutada.cn。记录名与域名从 config.json 的 rise.record / rise.zone 读取。
+DescribeDomainRecords  DomainName=gakutada.cn, RRKeyWord=shop-daily-rise.azurpromilia, Type=TXT
+AddDomainRecord       DomainName=gakutada.cn, RR=shop-daily-rise.azurpromilia, Type=TXT, Value=<base64>, TTL=600
+UpdateDomainRecord    RecordId, RR=shop-daily-rise.azurpromilia, Type=TXT, Value=<base64>, TTL=600
 ```
 
 ## 风险 / 权衡
@@ -158,4 +160,4 @@ UpdateDomainRecord    RecordId, RR, Type=TXT, Value=<base64>, TTL=600
 
 ## 待确认问题
 
-无。用户已明确「盐不属于石材分类」，并指定 `_shot/rise.png` 作为 OCR 样本、`ALIYUN_API_KEY` 作为凭据环境变量。
+无。用户已明确「盐不属于石材分类」，并指定 `_shot/rise.png` 作为 OCR 样本、`ALIYUN_ACCESS_KEY` 作为凭据环境变量。

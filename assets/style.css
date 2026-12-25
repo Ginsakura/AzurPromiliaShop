@@ -728,6 +728,41 @@ table.items tbody tr.dim { opacity: .45; }
 
 @media (max-width: 420px) {
   .tabs button { padding: 4px 6px; font-size: 11.5px; }
-  .tabs-sep { display: none; }
+  .tabs-sep { margin: 0 1px; }   /* 饱食度推荐入口保留分隔线，360px 下五枚可见按钮仍完整可读 */
   .rec-card-ratio b { font-size: 15px; }
 }
+
+/* ---------------- 饱食度推荐 ---------------- */
+/* 饱食度视图：收起只服务利润榜的搜索框、排序下拉与 KPI 卡片（与制作推荐同一套骨架） */
+.content[data-page="satiety"] .kpi-grid,
+.content[data-page="satiety"] .toolbar .search,
+.content[data-page="satiety"] .toolbar select.sort { display: none; }
+#viewSatiety { display: grid; gap: 16px; min-width: 0; }
+#viewSatiety[hidden] { display: none; }
+.filterbar[hidden] { display: none; }
+.sat-card[hidden] { display: none; }
+.sat-summary { padding: 10px 14px; }
+.sat-actions { align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px 10px; }
+.sat-sort-hint { font-size: 11.5px; color: var(--ink-3); }
+.sat-bonus {
+  display: inline-flex; align-items: center; gap: 5px;
+  border: 1px solid var(--line-2); background: #fffdf7; color: var(--ink-2);
+  border-radius: 999px; padding: 3px 10px; font-size: 11.5px; line-height: 1.5; transition: .15s;
+}
+.sat-bonus:hover { border-color: var(--accent); color: var(--accent); }
+.sat-bonus.on { background: var(--teal-soft); border-color: var(--teal); color: #245c53; font-weight: 600; }
+.sat-bonus-state { font-size: 10.5px; font-weight: 400; opacity: .8; }
+
+/* 可排序表头：独立于利润榜的 th.sortable，避免共用排序状态 */
+table.items.satiety thead th.sat-sort { cursor: pointer; user-select: none; }
+table.items.satiety thead th.sat-sort:hover { color: var(--accent); }
+table.items.satiety thead th.sat-sort .arrow { opacity: .35; font-size: 9px; margin-left: 3px; }
+table.items.satiety thead th.sat-sort.sorted { color: var(--accent); }
+table.items.satiety thead th.sat-sort.sorted .arrow { opacity: 1; color: var(--accent); }
+
+/* 效率列强调；缺失「—」弱化 */
+table.items.satiety td.sat-val { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); }
+table.items.satiety td.sat-eff { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-weight: 700; font-size: 14px; color: var(--teal); }
+table.items.satiety td.sat-na { color: var(--ink-3); font-weight: 400; }
+.sat-empty { padding: 26px 20px; }
+.sat-empty code { background: var(--paper-3); border-radius: 4px; padding: 1px 5px; font-size: 12px; }
